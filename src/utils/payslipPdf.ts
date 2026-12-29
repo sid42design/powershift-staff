@@ -41,8 +41,10 @@ export function downloadPayslipPDF(entry: PayrollEntry, staff: StaffMember): voi
   doc.setTextColor(175, 175, 175);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
-  doc.text('Powershift Lifestyle & Apparel Pvt. Ltd. • Bengaluru, KA', margin + 66, y + 49);
-  doc.text('care@powershift.in  •  powershift.in', margin + 66, y + 60);
+  doc.text('Powershift Private Limited', margin + 66, y + 47);
+  doc.setFontSize(7.5);
+  doc.text('No 301, 3rd floor, Prestige eva mall, Brigade Road, Bengaluru, Karnataka, India - 560025', margin + 66, y + 58);
+  doc.text('care@powershift.in  •  powershift.in', margin + 66, y + 68);
 
   // Payslip Title Right
   doc.setTextColor(188, 225, 58);

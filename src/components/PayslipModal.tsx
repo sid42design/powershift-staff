@@ -110,7 +110,10 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                     marginTop: 8,
                   }}
                 >
-                  Powershift Lifestyle &amp; Apparel Pvt. Ltd. • Bengaluru, Karnataka
+                  Powershift Private Limited
+                </div>
+                <div style={{ fontSize: 11.5, color: '#71717a', marginTop: 2 }}>
+                  No 301, 3rd floor, Prestige eva mall, Brigade Road, Bengaluru, Karnataka, India – 560025
                 </div>
                 <div style={{ fontSize: 11.5, color: '#71717a', marginTop: 2 }}>
                   care@powershift.in • powershift.in
