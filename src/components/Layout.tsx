@@ -118,7 +118,7 @@ export const Layout: React.FC<LayoutProps> = ({
       {/* Top Lime Marquee Strip matching powershift.in */}
       <div className="top-ticker no-print">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-          <span>POWERSHIFT OPS</span>
+          <span>Powershift Ops</span>
           <span style={{ opacity: 0.45 }}>|</span>
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {upcomingHoliday
@@ -158,7 +158,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 borderColor: isAdmin ? 'transparent' : 'var(--ps-border-strong)',
               }}
             >
-              {isAdmin ? 'ADMIN PORTAL' : 'STAFF PORTAL'}
+              {isAdmin ? 'Admin Portal' : 'Staff Portal'}
             </span>
           </a>
         </div>
@@ -227,14 +227,13 @@ export const Layout: React.FC<LayoutProps> = ({
             <div
               className="font-accent"
               style={{
-                fontSize: 10.5,
-                fontWeight: 700,
-                letterSpacing: '0.09em',
+                fontSize: 11,
+                fontWeight: 600,
                 color: 'var(--ps-text-dim)',
-                padding: '0 10px 10px',
+                padding: '0 12px 8px',
               }}
             >
-              NAVIGATION
+              Navigation
             </div>
             <nav className="sidebar-nav">
               {visibleNav.map((item) => {

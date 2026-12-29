@@ -7,7 +7,6 @@ import {
   Download,
   LogIn,
   LogOut as LogOutIcon,
-  Users,
   Wallet,
   X,
 } from 'lucide-react';
@@ -500,7 +499,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
         <div className="stat-card">
           <div className="stat-card-label">
             <span>Active Team</span>
-            <Users size={15} color="var(--ps-accent)" />
           </div>
           <div className="stat-card-value tabular-nums">{activeStaff.length}</div>
           <div className="stat-card-sub">
@@ -511,7 +509,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
         <div className="stat-card">
           <div className="stat-card-label">
             <span>Pending Leave Approvals</span>
-            <CalendarDays size={15} color="var(--ps-amber)" />
           </div>
           <div className="stat-card-value tabular-nums">{pendingLeaves.length}</div>
           <div className="stat-card-sub">
@@ -522,7 +519,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
         <div className="stat-card">
           <div className="stat-card-label">
             <span>{formatMonthLabel(currentMonth)} Payroll</span>
-            <Wallet size={15} color="var(--ps-accent)" />
           </div>
           <div className="stat-card-value tabular-nums">{formatINR(monthNetTotal)}</div>
           <div className="stat-card-sub">
@@ -533,7 +529,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
         <div className="stat-card">
           <div className="stat-card-label">
             <span>Upcoming Holiday</span>
-            <CalendarDays size={15} color="var(--ps-green)" />
           </div>
           <div className="stat-card-value" style={{ fontSize: 18 }}>
             {upcomingHolidays[0]?.name ?? 'None'}

@@ -135,14 +135,13 @@ export const LoginView: React.FC = () => {
               <div
                 className="font-accent"
                 style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  letterSpacing: '0.08em',
+                  fontSize: 12,
+                  fontWeight: 600,
                   color: 'var(--ps-accent)',
                   marginBottom: 10,
                 }}
               >
-                QUICK TEST CREDENTIALS (PASS: password123)
+                Quick test credentials (pass: password123)
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {demoStaffList.map((member) => (
