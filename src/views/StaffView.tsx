@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Edit2, Plus, Search, Trash2, Users, Wallet, X } from 'lucide-react';
+import { Edit2, Plus, Search, Trash2, X } from 'lucide-react';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { StatusBadge } from '../components/StatusBadge';
 import { useApp } from '../context/AppContext';
@@ -70,8 +70,8 @@ export const StaffView: React.FC = () => {
 
   if (currentUser?.role !== 'admin') {
     return (
-      <div className="panel" style={{ padding: 32, textAlign: 'center' }}>
-        Admin access required to manage team profiles and salary structures.
+      <div style={{ padding: '40px 0', color: 'var(--ps-text-muted)' }}>
+        Admin access is required to manage team profiles and compensation.
       </div>
     );
   }
@@ -119,7 +119,7 @@ export const StaffView: React.FC = () => {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !designation.trim()) {
-      setFormError('Name, email, and designation are required.');
+      setFormError('Enter full name, work email, and designation to continue.');
       return;
     }
     const duplicateEmail = staff.find(
@@ -127,7 +127,7 @@ export const StaffView: React.FC = () => {
         s.email.toLowerCase() === email.trim().toLowerCase() && s.id !== editing?.id
     );
     if (duplicateEmail) {
-      setFormError('Another staff profile already uses that email.');
+      setFormError('Another profile already uses that email address.');
       return;
     }
 
@@ -161,55 +161,47 @@ export const StaffView: React.FC = () => {
   const netPreview = Math.max(0, grossPreview - dedPreview);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <div className="page-header" style={{ marginBottom: 4 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+      <div className="page-header">
         <div>
-          <h1 className="page-title">Team Profiles &amp; Salary Structures</h1>
+          <h1 className="page-title">Team &amp; compensation</h1>
           <p className="page-subtitle">
-            Manage employee profiles, role access, and base compensation templates.
+            Manage staff profiles, portal access, and monthly salary structures
           </p>
         </div>
         <button className="btn btn-primary" onClick={openAdd}>
-          <Plus size={16} />
-          Add Staff Member
+          <Plus size={16} strokeWidth={1.6} />
+          Add team member
         </button>
       </div>
 
-      {/* KPI Row */}
-      <div className="grid-3">
-        <div className="stat-card">
-          <div className="stat-card-label">
-            <span>Total Staff</span>
-            <Users size={15} color="var(--ps-accent)" />
-          </div>
-          <div className="stat-card-value tabular-nums">{staff.length}</div>
-          <div className="stat-card-sub">
-            {activeMembers.length} active • {staff.length - activeMembers.length} inactive
+      {/* Hairline Metric Strip */}
+      <div className="metric-strip cols-3" style={{ borderTop: 'none', marginTop: -22 }}>
+        <div className="metric-cell">
+          <div className="metric-label">Team size</div>
+          <div className="metric-value tabular-nums">{staff.length}</div>
+          <div className="metric-sub">
+            {activeMembers.length} active · {staff.length - activeMembers.length} inactive
           </div>
         </div>
-        <div className="stat-card">
-          <div className="stat-card-label">
-            <span>Monthly Fixed Gross Commitment</span>
-            <Wallet size={15} color="var(--ps-green)" />
-          </div>
-          <div className="stat-card-value tabular-nums">{formatINR(totalMonthlyCTC)}</div>
-          <div className="stat-card-sub">Across active employees</div>
+        <div className="metric-cell">
+          <div className="metric-label">Monthly fixed gross</div>
+          <div className="metric-value tabular-nums">{formatINR(totalMonthlyCTC)}</div>
+          <div className="metric-sub">Across active staff</div>
         </div>
-        <div className="stat-card">
-          <div className="stat-card-label">
-            <span>Departments</span>
-            <Users size={15} color="var(--ps-blue)" />
-          </div>
-          <div className="stat-card-value tabular-nums">{departments.length}</div>
-          <div className="stat-card-sub">Operations, Design, E-Commerce &amp; Fulfillment</div>
+        <div className="metric-cell">
+          <div className="metric-label">Departments</div>
+          <div className="metric-value tabular-nums">{departments.length}</div>
+          <div className="metric-sub">Active functional teams</div>
         </div>
       </div>
 
-      {/* Filter Bar */}
-      <div className="filter-bar">
+      {/* Unboxed Filter Row */}
+      <div className="filter-row">
         <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: 320 }}>
           <Search
             size={15}
+            strokeWidth={1.6}
             style={{
               position: 'absolute',
               left: 11,
@@ -220,7 +212,7 @@ export const StaffView: React.FC = () => {
           />
           <input
             className="input"
-            placeholder="Search name, ID, role, email..."
+            placeholder="Search by name, ID, role, or email"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{ paddingLeft: 34 }}
@@ -232,8 +224,9 @@ export const StaffView: React.FC = () => {
           value={deptFilter}
           onChange={(e) => setDeptFilter(e.target.value)}
           style={{ width: 'auto', minWidth: 170 }}
+          aria-label="Filter by department"
         >
-          <option value="ALL">All Departments</option>
+          <option value="ALL">All departments</option>
           {departments.map((d) => (
             <option key={d} value={d}>
               {d}
@@ -248,138 +241,139 @@ export const StaffView: React.FC = () => {
             setStatusFilter(e.target.value as 'ALL' | 'Active' | 'Inactive')
           }
           style={{ width: 'auto', minWidth: 140 }}
+          aria-label="Filter by status"
         >
-          <option value="ALL">All Status</option>
+          <option value="ALL">All statuses</option>
           <option value="Active">Active</option>
           <option value="Inactive">Inactive</option>
         </select>
       </div>
 
-      {/* Staff Table */}
-      <div className="panel" style={{ overflow: 'hidden' }}>
-        <div className="table-wrap">
-          <table className="ps-table">
-            <thead>
-              <tr>
-                <th>Employee</th>
-                <th>Role &amp; Dept</th>
-                <th>Location</th>
-                <th>Gross Salary</th>
-                <th>Base Net Pay</th>
-                <th>Status</th>
-                <th style={{ textAlign: 'right' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((m) => {
-                const gross =
-                  m.salary.baseSalary + m.salary.hra + m.salary.allowances;
-                const ded =
-                  m.salary.pfDeduction +
-                  m.salary.tdsDeduction +
-                  m.salary.professionalTax +
-                  m.salary.customDeductionAmount;
-                const net = Math.max(0, gross - ded);
-                return (
-                  <tr key={m.id}>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <div
-                          className="font-accent"
-                          style={{
-                            width: 34,
-                            height: 34,
-                            borderRadius: 7,
-                            backgroundColor:
-                              m.role === 'admin' ? 'var(--ps-accent)' : '#252525',
-                            color: m.role === 'admin' ? '#000' : '#fff',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontWeight: 700,
-                            fontSize: 12,
-                            flexShrink: 0,
-                          }}
-                        >
-                          {getInitials(m.name)}
+      {/* Open Staff Table */}
+      <div className="table-wrap">
+        <table className="ps-table">
+          <thead>
+            <tr>
+              <th>Employee</th>
+              <th>Role &amp; department</th>
+              <th>Location</th>
+              <th>Gross pay</th>
+              <th>Monthly net</th>
+              <th>Status</th>
+              <th style={{ textAlign: 'right' }}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((m) => {
+              const gross =
+                m.salary.baseSalary + m.salary.hra + m.salary.allowances;
+              const ded =
+                m.salary.pfDeduction +
+                m.salary.tdsDeduction +
+                m.salary.professionalTax +
+                m.salary.customDeductionAmount;
+              const net = Math.max(0, gross - ded);
+              return (
+                <tr key={m.id}>
+                  <td>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <div
+                        className="font-accent"
+                        style={{
+                          width: 32,
+                          height: 32,
+                          borderRadius: 6,
+                          backgroundColor:
+                            m.role === 'admin' ? 'var(--ps-accent)' : '#1d1d1d',
+                          color: m.role === 'admin' ? '#000' : '#fff',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontWeight: 600,
+                          fontSize: 12,
+                          flexShrink: 0,
+                        }}
+                      >
+                        {getInitials(m.name)}
+                      </div>
+                      <div>
+                        <div style={{ fontWeight: 600, color: '#fff' }}>
+                          {m.name}{' '}
+                          <span
+                            className="tabular-nums"
+                            style={{ fontSize: 12, color: 'var(--ps-text-muted)', fontWeight: 400 }}
+                          >
+                            {m.id}
+                          </span>
                         </div>
-                        <div>
-                          <div style={{ fontWeight: 700, color: '#fff' }}>
-                            {m.name}{' '}
-                            <span
-                              className="tabular-nums"
-                              style={{ fontSize: 11, color: 'var(--ps-text-muted)' }}
-                            >
-                              ({m.id})
-                            </span>
-                          </div>
-                          <div style={{ fontSize: 11.5, color: 'var(--ps-text-muted)' }}>
-                            {m.email}
-                          </div>
+                        <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                          {m.email}
                         </div>
                       </div>
-                    </td>
-                    <td>
-                      <div style={{ fontWeight: 600, color: '#fff' }}>
-                        {m.designation}
-                      </div>
-                      <div style={{ fontSize: 11.5, color: 'var(--ps-text-muted)' }}>
-                        {m.department} •{' '}
-                        <span
-                          style={{
-                            color:
-                              m.role === 'admin'
-                                ? 'var(--ps-accent)'
-                                : 'var(--ps-text-muted)',
-                            fontWeight: 700,
-                          }}
-                        >
-                          {m.role.toUpperCase()}
-                        </span>
-                      </div>
-                    </td>
-                    <td>
-                      <div>{m.location}</div>
-                      <div style={{ fontSize: 11, color: 'var(--ps-text-dim)' }}>
-                        Joined {formatDate(m.joinDate)}
-                      </div>
-                    </td>
-                    <td className="font-accent tabular-nums" style={{ fontWeight: 600 }}>
-                      {formatINR(gross)}
-                    </td>
-                    <td
-                      className="font-accent tabular-nums"
-                      style={{ fontWeight: 700, color: 'var(--ps-accent)' }}
-                    >
-                      {formatINR(net)}
-                    </td>
-                    <td>
-                      <StatusBadge status={m.status} />
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <div style={{ display: 'inline-flex', gap: 6 }}>
-                        <button
-                          className="btn-icon"
-                          onClick={() => openEdit(m)}
-                          title="Edit profile & salary"
-                        >
-                          <Edit2 size={14} />
-                        </button>
-                        <button
-                          className="btn-icon danger"
-                          onClick={() => setDeleteTarget(m)}
-                          title="Remove employee"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div style={{ fontWeight: 500, color: '#fff' }}>
+                      {m.designation}
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                      {m.department} ·{' '}
+                      <span
+                        style={{
+                          color:
+                            m.role === 'admin'
+                              ? 'var(--ps-accent)'
+                              : 'var(--ps-text-muted)',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {m.role === 'admin' ? 'Admin' : 'Staff'}
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    <div>{m.location}</div>
+                    <div className="tabular-nums" style={{ fontSize: 12, color: 'var(--ps-text-dim)' }}>
+                      Joined {formatDate(m.joinDate)}
+                    </div>
+                  </td>
+                  <td className="font-accent tabular-nums" style={{ fontWeight: 500 }}>
+                    {formatINR(gross)}
+                  </td>
+                  <td
+                    className="font-accent tabular-nums"
+                    style={{ fontWeight: 600, color: 'var(--ps-accent)' }}
+                  >
+                    {formatINR(net)}
+                  </td>
+                  <td>
+                    <StatusBadge status={m.status} />
+                  </td>
+                  <td style={{ textAlign: 'right' }}>
+                    <div style={{ display: 'inline-flex', gap: 4 }}>
+                      <button
+                        className="btn-icon"
+                        onClick={() => openEdit(m)}
+                        title="Edit profile and salary"
+                        aria-label="Edit profile and salary"
+                      >
+                        <Edit2 size={14} strokeWidth={1.6} />
+                      </button>
+                      <button
+                        className="btn-icon danger"
+                        onClick={() => setDeleteTarget(m)}
+                        title="Remove profile"
+                        aria-label="Remove profile"
+                      >
+                        <Trash2 size={14} strokeWidth={1.6} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
 
       {/* Add/Edit Staff & Salary Modal */}
@@ -389,11 +383,11 @@ export const StaffView: React.FC = () => {
             <div className="modal-header">
               <h3 className="modal-title">
                 {editing
-                  ? `Edit Profile & Salary — ${editing.name} (${editing.id})`
-                  : 'Add New Staff Member'}
+                  ? `${editing.name} (${editing.id})`
+                  : 'Add team member'}
               </h3>
-              <button className="btn-icon" onClick={() => setModalOpen(false)}>
-                <X size={16} />
+              <button className="btn-icon" onClick={() => setModalOpen(false)} aria-label="Close">
+                <X size={16} strokeWidth={1.6} />
               </button>
             </div>
             <form onSubmit={handleSave}>
@@ -404,7 +398,7 @@ export const StaffView: React.FC = () => {
                       padding: '10px 12px',
                       borderRadius: 8,
                       background: 'var(--ps-red-tint)',
-                      color: '#ffb4b4',
+                      color: '#ffd0d0',
                       fontSize: 13,
                     }}
                   >
@@ -416,18 +410,17 @@ export const StaffView: React.FC = () => {
                   <div
                     className="font-accent"
                     style={{
-                      fontSize: 11.5,
-                      fontWeight: 700,
+                      fontSize: 13,
+                      fontWeight: 600,
                       color: 'var(--ps-accent)',
-                      letterSpacing: '0.07em',
                       marginBottom: 12,
                     }}
                   >
-                    1. PROFILE &amp; ACCESS DETAILS
+                    Profile &amp; portal access
                   </div>
                   <div className="grid-3">
                     <div className="field-group">
-                      <label className="field-label">Full Name</label>
+                      <label className="field-label">Full name</label>
                       <input
                         className="input"
                         value={name}
@@ -436,7 +429,7 @@ export const StaffView: React.FC = () => {
                       />
                     </div>
                     <div className="field-group">
-                      <label className="field-label">Work Email</label>
+                      <label className="field-label">Work email</label>
                       <input
                         className="input"
                         type="email"
@@ -446,7 +439,7 @@ export const StaffView: React.FC = () => {
                       />
                     </div>
                     <div className="field-group">
-                      <label className="field-label">Login Password</label>
+                      <label className="field-label">Password</label>
                       <input
                         className="input"
                         type="text"
@@ -484,7 +477,7 @@ export const StaffView: React.FC = () => {
                       />
                     </div>
                     <div className="field-group">
-                      <label className="field-label">Location</label>
+                      <label className="field-label">Work location</label>
                       <input
                         className="input"
                         value={location}
@@ -492,7 +485,7 @@ export const StaffView: React.FC = () => {
                       />
                     </div>
                     <div className="field-group">
-                      <label className="field-label">Join Date</label>
+                      <label className="field-label">Join date</label>
                       <input
                         className="input"
                         type="date"
@@ -514,7 +507,7 @@ export const StaffView: React.FC = () => {
                       </select>
                     </div>
                     <div className="field-group">
-                      <label className="field-label">Bank Account</label>
+                      <label className="field-label">Bank account</label>
                       <input
                         className="input"
                         value={bankAccount}
@@ -540,22 +533,21 @@ export const StaffView: React.FC = () => {
                   </div>
                 </div>
 
-                <div style={{ borderTop: '1px solid var(--ps-border)', paddingTop: 16 }}>
+                <div style={{ borderTop: '1px solid var(--ps-hairline)', paddingTop: 16 }}>
                   <div
                     className="font-accent"
                     style={{
-                      fontSize: 11.5,
-                      fontWeight: 700,
+                      fontSize: 13,
+                      fontWeight: 600,
                       color: 'var(--ps-accent)',
-                      letterSpacing: '0.07em',
                       marginBottom: 12,
                     }}
                   >
-                    2. MONTHLY SALARY STRUCTURE (INR)
+                    Monthly salary structure
                   </div>
                   <div className="grid-3">
                     <div className="field-group">
-                      <label className="field-label">Base Salary (₹)</label>
+                      <label className="field-label">Base salary (₹)</label>
                       <input
                         className="input tabular-nums"
                         type="number"
@@ -597,7 +589,7 @@ export const StaffView: React.FC = () => {
                       />
                     </div>
                     <div className="field-group">
-                      <label className="field-label">PF Deduction (₹)</label>
+                      <label className="field-label">PF deduction (₹)</label>
                       <input
                         className="input tabular-nums"
                         type="number"
@@ -612,7 +604,7 @@ export const StaffView: React.FC = () => {
                       />
                     </div>
                     <div className="field-group">
-                      <label className="field-label">TDS Deduction (₹)</label>
+                      <label className="field-label">TDS deduction (₹)</label>
                       <input
                         className="input tabular-nums"
                         type="number"
@@ -627,7 +619,7 @@ export const StaffView: React.FC = () => {
                       />
                     </div>
                     <div className="field-group">
-                      <label className="field-label">Professional Tax (₹)</label>
+                      <label className="field-label">Professional tax (₹)</label>
                       <input
                         className="input tabular-nums"
                         type="number"
@@ -642,7 +634,7 @@ export const StaffView: React.FC = () => {
                       />
                     </div>
                     <div className="field-group">
-                      <label className="field-label">Custom Deduction Label</label>
+                      <label className="field-label">Custom deduction label</label>
                       <input
                         className="input"
                         value={salary.customDeductionLabel ?? ''}
@@ -655,7 +647,7 @@ export const StaffView: React.FC = () => {
                       />
                     </div>
                     <div className="field-group">
-                      <label className="field-label">Custom Deduction Amount (₹)</label>
+                      <label className="field-label">Custom deduction (₹)</label>
                       <input
                         className="input tabular-nums"
                         type="number"
@@ -671,14 +663,12 @@ export const StaffView: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Live Compensation Preview */}
+                  {/* Hairline Compensation Preview */}
                   <div
                     style={{
-                      marginTop: 14,
-                      padding: '12px 16px',
-                      borderRadius: 10,
-                      backgroundColor: '#101010',
-                      border: '1px solid var(--ps-border)',
+                      marginTop: 16,
+                      paddingTop: 14,
+                      borderTop: '1px solid var(--ps-hairline)',
                       display: 'flex',
                       flexWrap: 'wrap',
                       justifyContent: 'space-between',
@@ -687,7 +677,7 @@ export const StaffView: React.FC = () => {
                   >
                     <div>
                       <span style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
-                        Fixed Gross:{' '}
+                        Fixed gross:{' '}
                       </span>
                       <strong className="font-accent tabular-nums" style={{ color: '#fff' }}>
                         {formatINR(grossPreview)}
@@ -695,18 +685,18 @@ export const StaffView: React.FC = () => {
                     </div>
                     <div>
                       <span style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
-                        Standard Deductions:{' '}
+                        Deductions:{' '}
                       </span>
                       <strong
                         className="font-accent tabular-nums"
                         style={{ color: 'var(--ps-red)' }}
                       >
-                        -{formatINR(dedPreview)}
+                        −{formatINR(dedPreview)}
                       </strong>
                     </div>
                     <div>
                       <span style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
-                        Estimated Base Net Pay:{' '}
+                        Monthly net pay:{' '}
                       </span>
                       <strong
                         className="font-accent tabular-nums"
@@ -727,7 +717,7 @@ export const StaffView: React.FC = () => {
                   Cancel
                 </button>
                 <button type="submit" className="btn btn-primary btn-sm">
-                  {editing ? 'Save Profile & Salary' : 'Create Staff Profile'}
+                  {editing ? 'Save changes' : 'Add team member'}
                 </button>
               </div>
             </form>
@@ -737,9 +727,9 @@ export const StaffView: React.FC = () => {
 
       <ConfirmModal
         open={Boolean(deleteTarget)}
-        title="Remove Staff Member?"
-        description={`Permanently delete ${deleteTarget?.name} (${deleteTarget?.id}) and their attendance, leave, and payroll history?`}
-        confirmLabel="Remove Employee"
+        title="Remove team member?"
+        description={`Delete ${deleteTarget?.name} (${deleteTarget?.id}) along with their attendance, leave, and payroll history.`}
+        confirmLabel="Remove profile"
         danger={true}
         onConfirm={() => {
           if (deleteTarget) deleteStaffMember(deleteTarget.id);

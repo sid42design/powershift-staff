@@ -208,22 +208,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   ): { ok: boolean; error?: string } => {
     const cleanId = identifier.trim().toLowerCase();
     if (!cleanId || !password.trim()) {
-      return { ok: false, error: 'Please enter both your email/employee ID and password.' };
+      return { ok: false, error: 'Enter your email or employee ID and your password to sign in.' };
     }
     const found = state.staff.find(
       (s) =>
         s.email.toLowerCase() === cleanId || s.id.toLowerCase() === cleanId
     );
     if (!found) {
-      return { ok: false, error: 'No account matches that email or employee ID.' };
+      return {
+        ok: false,
+        error: 'No account matches that email or employee ID. Check your entry or select a demo account.',
+      };
     }
     if (found.password !== password) {
-      return { ok: false, error: 'Incorrect password. Please try again.' };
+      return {
+        ok: false,
+        error: 'That password is incorrect. Try again or select a demo account.',
+      };
     }
     if (found.status !== 'Active') {
       return {
         ok: false,
-        error: 'This employee profile is inactive. Contact Powershift Admin.',
+        error: 'This profile is inactive. Ask an Admin to reactivate your account.',
       };
     }
     if (portalRole && found.role !== portalRole) {
@@ -231,8 +237,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ok: false,
         error:
           portalRole === 'admin'
-            ? `${found.name} has a Staff account. Switch to the Staff Portal to sign in.`
-            : `${found.name} is an Admin account. Switch to the Admin Portal to sign in.`,
+            ? `${found.name} belongs to the Staff portal. Switch to Staff portal to sign in.`
+            : `${found.name} belongs to the Admin portal. Switch to Admin portal to sign in.`,
       };
     }
 
@@ -242,13 +248,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       loggedInAt: new Date().toISOString(),
     };
     setSession(nextSession);
-    notify('success', `Welcome back, ${found.name.split(' ')[0]}`, `${found.designation}`);
+    notify(
+      'success',
+      `Signed in as ${found.name}`,
+      `${found.designation} · ${found.role === 'admin' ? 'Admin' : 'Staff'} portal`
+    );
     return { ok: true };
   };
 
   const logout = () => {
     setSession(null);
-    notify('info', 'Signed out', 'Your session has been closed securely.');
+    notify('info', 'Signed out', 'Session closed');
   };
 
   const clockIn = (staffId: string) => {
@@ -260,7 +270,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
 
     if (existing?.checkIn) {
-      notify('info', 'Already clocked in today', `Checked in at ${existing.checkIn}`);
+      notify('info', 'Already clocked in today', `Clocked in at ${existing.checkIn}`);
       return;
     }
 
@@ -295,7 +305,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     notify(
       'success',
       `Clocked in at ${nowTime}`,
-      status === 'Late' ? 'Marked as Late (after 09:45 AM).' : 'Have a productive shift.'
+      status === 'Late' ? 'Marked Late (after 09:45 AM)' : 'Shift started'
     );
   };
 
@@ -306,7 +316,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       (a) => a.staffId === staffId && a.date === today
     );
     if (!existing || !existing.checkIn) {
-      notify('error', 'Clock-in required', 'Please clock in before clocking out.');
+      notify('error', 'Clock in first', 'Record a clock-in before clocking out.');
       return;
     }
 
@@ -325,7 +335,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ),
     }));
 
-    notify('success', `Clocked out at ${nowTime}`, `Recorded status: ${status}`);
+    notify('success', `Clocked out at ${nowTime}`, `Status: ${status}`);
   };
 
   const upsertAttendance = (

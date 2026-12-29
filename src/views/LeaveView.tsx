@@ -108,7 +108,7 @@ export const LeaveView: React.FC = () => {
       reason: applyReason,
     });
     if (!res.ok) {
-      setApplyError(res.error ?? 'Failed to submit leave request.');
+      setApplyError(res.error ?? 'Could not submit leave request. Check dates and balance.');
       return;
     }
     setApplyOpen(false);
@@ -155,52 +155,31 @@ export const LeaveView: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <div className="page-header" style={{ marginBottom: 4 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+      <div className="page-header">
         <div>
-          <h1 className="page-title">
-            {isAdmin ? 'Leave Management' : 'My Leave & Balances'}
-          </h1>
+          <h1 className="page-title">{isAdmin ? 'Leave management' : 'Leave & balances'}</h1>
           <p className="page-subtitle">
             {isAdmin
-              ? 'Approve, reject, or edit team leave requests and adjust employee leave balances.'
-              : 'View your leave quota, apply for time off, and track request approvals.'}
+              ? 'Review time-off requests and adjust employee leave balances'
+              : 'Check your available balance, request leave, and track approvals'}
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
           {isAdmin && (
-            <div
-              style={{
-                display: 'inline-flex',
-                backgroundColor: '#0e0e0e',
-                border: '1px solid var(--ps-border)',
-                borderRadius: 8,
-                padding: 3,
-                gap: 3,
-              }}
-            >
+            <div className="tab-strip">
               <button
-                className={`btn btn-sm ${activeSubTab === 'requests' ? 'btn-primary' : ''}`}
-                style={
-                  activeSubTab !== 'requests'
-                    ? { background: 'transparent', color: 'var(--ps-text-muted)' }
-                    : undefined
-                }
+                className={`tab-btn ${activeSubTab === 'requests' ? 'active' : ''}`}
                 onClick={() => setActiveSubTab('requests')}
               >
-                Leave Requests
+                Requests
               </button>
               <button
-                className={`btn btn-sm ${activeSubTab === 'balances' ? 'btn-primary' : ''}`}
-                style={
-                  activeSubTab !== 'balances'
-                    ? { background: 'transparent', color: 'var(--ps-text-muted)' }
-                    : undefined
-                }
+                className={`tab-btn ${activeSubTab === 'balances' ? 'active' : ''}`}
                 onClick={() => setActiveSubTab('balances')}
               >
-                <SlidersHorizontal size={14} />
-                Team Balances
+                <SlidersHorizontal size={14} strokeWidth={1.6} />
+                Team balances
               </button>
             </div>
           )}
@@ -214,29 +193,29 @@ export const LeaveView: React.FC = () => {
               setApplyOpen(true);
             }}
           >
-            <Plus size={16} />
-            Apply for Leave
+            <Plus size={16} strokeWidth={1.6} />
+            Request leave
           </button>
         </div>
       </div>
 
-      {/* Personal Leave Balance Cards (Always shown for Staff; also helpful for Admin) */}
-      <div className="grid-3">
+      {/* Hairline Leave Balance Strip (No boxed cards) */}
+      <div className="metric-strip cols-3" style={{ borderTop: 'none', marginTop: -22 }}>
         {[
           {
-            label: 'Casual Leave (CL)',
+            label: 'Casual leave (CL)',
             value: currentUser.leaveBalances.casual,
             max: 12,
             color: 'var(--ps-accent)',
           },
           {
-            label: 'Sick Leave (SL)',
+            label: 'Sick leave (SL)',
             value: currentUser.leaveBalances.sick,
             max: 8,
             color: 'var(--ps-green)',
           },
           {
-            label: 'Earned / Privilege Leave (EL)',
+            label: 'Earned leave (EL)',
             value: currentUser.leaveBalances.earned,
             max: 15,
             color: 'var(--ps-blue)',
@@ -244,19 +223,19 @@ export const LeaveView: React.FC = () => {
         ].map((item) => {
           const pct = Math.min(100, Math.round((item.value / item.max) * 100));
           return (
-            <div key={item.label} className="stat-card">
-              <div className="stat-card-label">
+            <div key={item.label} className="metric-cell">
+              <div className="metric-label">
                 <span>{item.label}</span>
                 <span className="tabular-nums" style={{ color: item.color }}>
-                  {item.value} / {item.max} days
+                  {item.value} / {item.max}
                 </span>
               </div>
-              <div className="stat-card-value tabular-nums">{item.value} days</div>
+              <div className="metric-value tabular-nums">{item.value} days</div>
               <div
                 style={{
-                  height: 6,
-                  borderRadius: 4,
-                  backgroundColor: '#252525',
+                  height: 3,
+                  borderRadius: 2,
+                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
                   overflow: 'hidden',
                   marginTop: 4,
                 }}
@@ -266,7 +245,6 @@ export const LeaveView: React.FC = () => {
                     width: `${pct}%`,
                     height: '100%',
                     backgroundColor: item.color,
-                    borderRadius: 4,
                   }}
                 />
               </div>
@@ -277,15 +255,16 @@ export const LeaveView: React.FC = () => {
 
       {activeSubTab === 'requests' ? (
         <>
-          <div className="filter-bar">
+          <div className="filter-row">
             {isAdmin && (
               <select
                 className="select"
                 value={employeeFilter}
                 onChange={(e) => setEmployeeFilter(e.target.value)}
                 style={{ width: 'auto', minWidth: 180 }}
+                aria-label="Filter by employee"
               >
-                <option value="ALL">All Employees</option>
+                <option value="ALL">All employees</option>
                 {staff.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name} ({s.id})
@@ -299,8 +278,9 @@ export const LeaveView: React.FC = () => {
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'ALL' | LeaveStatus)}
               style={{ width: 'auto', minWidth: 150 }}
+              aria-label="Filter by status"
             >
-              <option value="ALL">All Statuses</option>
+              <option value="ALL">All statuses</option>
               <option value="Pending">Pending</option>
               <option value="Approved">Approved</option>
               <option value="Rejected">Rejected</option>
@@ -309,6 +289,7 @@ export const LeaveView: React.FC = () => {
             <div style={{ position: 'relative', flex: '1 1 200px', maxWidth: 280 }}>
               <Search
                 size={15}
+                strokeWidth={1.6}
                 style={{
                   position: 'absolute',
                   left: 11,
@@ -319,7 +300,7 @@ export const LeaveView: React.FC = () => {
               />
               <input
                 className="input"
-                placeholder="Search reason, type, ID..."
+                placeholder="Search requests"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 style={{ paddingLeft: 34 }}
@@ -327,199 +308,199 @@ export const LeaveView: React.FC = () => {
             </div>
           </div>
 
-          <div className="panel" style={{ overflow: 'hidden' }}>
-            <div className="table-wrap">
-              <table className="ps-table">
-                <thead>
-                  <tr>
-                    <th>Request ID</th>
-                    {isAdmin && <th>Employee</th>}
-                    <th>Type</th>
-                    <th>Dates</th>
-                    <th>Days</th>
-                    <th>Reason &amp; Remarks</th>
-                    <th>Status</th>
-                    <th style={{ textAlign: 'right' }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredRequests.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={isAdmin ? 8 : 7}
-                        style={{ textAlign: 'center', padding: 36, color: 'var(--ps-text-muted)' }}
-                      >
-                        No leave requests found.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredRequests.map((req) => {
-                      const emp = staffMap.get(req.staffId);
-                      return (
-                        <tr key={req.id}>
-                          <td className="font-accent tabular-nums" style={{ fontWeight: 700, color: '#fff' }}>
-                            {req.id}
-                          </td>
-                          {isAdmin && (
-                            <td>
-                              <div style={{ fontWeight: 700, color: '#fff' }}>
-                                {emp?.name ?? req.staffId}
-                              </div>
-                              <div style={{ fontSize: 11, color: 'var(--ps-text-muted)' }}>
-                                {emp?.department}
-                              </div>
-                            </td>
-                          )}
-                          <td>{req.type}</td>
-                          <td className="tabular-nums">
-                            <div>
-                              {formatDate(req.startDate)}
-                              {req.endDate !== req.startDate
-                                ? ` – ${formatDate(req.endDate)}`
-                                : ''}
-                            </div>
-                            {req.halfDay && (
-                              <span style={{ fontSize: 11, color: 'var(--ps-accent)' }}>
-                                Half Day
-                              </span>
-                            )}
-                          </td>
-                          <td className="font-accent tabular-nums" style={{ fontWeight: 700 }}>
-                            {req.days}
-                          </td>
-                          <td style={{ maxWidth: 280 }}>
-                            <div style={{ fontSize: 13 }}>{req.reason}</div>
-                            {req.adminNote && (
-                              <div
-                                style={{
-                                  fontSize: 11.5,
-                                  color: 'var(--ps-text-muted)',
-                                  marginTop: 3,
-                                }}
-                              >
-                                Admin: {req.adminNote}
-                              </div>
-                            )}
-                          </td>
-                          <td>
-                            <StatusBadge status={req.status} />
-                          </td>
-                          <td style={{ textAlign: 'right' }}>
-                            <div style={{ display: 'inline-flex', gap: 6 }}>
-                              {isAdmin && req.status === 'Pending' && (
-                                <>
-                                  <button
-                                    className="btn btn-primary btn-sm"
-                                    style={{ padding: '6px 10px' }}
-                                    onClick={() =>
-                                      reviewLeaveRequest(req.id, 'Approved', 'Approved')
-                                    }
-                                    title="Approve"
-                                  >
-                                    <Check size={13} />
-                                  </button>
-                                  <button
-                                    className="btn btn-danger btn-sm"
-                                    style={{ padding: '6px 10px' }}
-                                    onClick={() =>
-                                      reviewLeaveRequest(req.id, 'Rejected', 'Declined')
-                                    }
-                                    title="Reject"
-                                  >
-                                    <X size={13} />
-                                  </button>
-                                </>
-                              )}
-                              {isAdmin && (
-                                <button
-                                  className="btn-icon"
-                                  onClick={() => openEditRequest(req)}
-                                  title="Edit request"
-                                >
-                                  <Edit2 size={14} />
-                                </button>
-                              )}
-                              {(isAdmin || req.status === 'Pending') && (
-                                <button
-                                  className="btn-icon danger"
-                                  onClick={() => setCancelTarget(req)}
-                                  title={isAdmin ? 'Delete request' : 'Cancel request'}
-                                >
-                                  <Trash2 size={14} />
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </>
-      ) : (
-        /* Admin Leave Balances Table */
-        <div className="panel" style={{ overflow: 'hidden' }}>
           <div className="table-wrap">
             <table className="ps-table">
               <thead>
                 <tr>
-                  <th>Employee</th>
-                  <th>Department</th>
-                  <th>Casual Leave</th>
-                  <th>Sick Leave</th>
-                  <th>Earned Leave</th>
-                  <th>Total Available</th>
-                  <th style={{ textAlign: 'right' }}>Action</th>
+                  <th>Request</th>
+                  {isAdmin && <th>Employee</th>}
+                  <th>Type</th>
+                  <th>Dates</th>
+                  <th>Days</th>
+                  <th>Reason &amp; remarks</th>
+                  <th>Status</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {staff.map((member) => {
-                  const total =
-                    member.leaveBalances.casual +
-                    member.leaveBalances.sick +
-                    member.leaveBalances.earned;
-                  return (
-                    <tr key={member.id}>
-                      <td>
-                        <div style={{ fontWeight: 700, color: '#fff' }}>{member.name}</div>
-                        <div style={{ fontSize: 11, color: 'var(--ps-text-muted)' }}>
-                          {member.id} • {member.designation}
-                        </div>
-                      </td>
-                      <td>{member.department}</td>
-                      <td className="font-accent tabular-nums" style={{ fontWeight: 700 }}>
-                        {member.leaveBalances.casual} days
-                      </td>
-                      <td className="font-accent tabular-nums" style={{ fontWeight: 700 }}>
-                        {member.leaveBalances.sick} days
-                      </td>
-                      <td className="font-accent tabular-nums" style={{ fontWeight: 700 }}>
-                        {member.leaveBalances.earned} days
-                      </td>
-                      <td
-                        className="font-accent tabular-nums"
-                        style={{ fontWeight: 700, color: 'var(--ps-accent)' }}
-                      >
-                        {total} days
-                      </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <button
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => openBalanceModal(member)}
-                        >
-                          <Edit2 size={13} />
-                          Edit Balances
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {filteredRequests.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={isAdmin ? 8 : 7}
+                      style={{ textAlign: 'center', padding: 36, color: 'var(--ps-text-muted)' }}
+                    >
+                      No leave requests match the selected filters
+                    </td>
+                  </tr>
+                ) : (
+                  filteredRequests.map((req) => {
+                    const emp = staffMap.get(req.staffId);
+                    return (
+                      <tr key={req.id}>
+                        <td className="font-accent tabular-nums" style={{ fontWeight: 600, color: '#fff' }}>
+                          {req.id}
+                        </td>
+                        {isAdmin && (
+                          <td>
+                            <div style={{ fontWeight: 600, color: '#fff' }}>
+                              {emp?.name ?? req.staffId}
+                            </div>
+                            <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                              {emp?.department}
+                            </div>
+                          </td>
+                        )}
+                        <td>{req.type}</td>
+                        <td className="tabular-nums">
+                          <div>
+                            {formatDate(req.startDate)}
+                            {req.endDate !== req.startDate
+                              ? ` – ${formatDate(req.endDate)}`
+                              : ''}
+                          </div>
+                          {req.halfDay && (
+                            <span style={{ fontSize: 11.5, color: 'var(--ps-accent)' }}>
+                              Half day
+                            </span>
+                          )}
+                        </td>
+                        <td className="font-accent tabular-nums" style={{ fontWeight: 600 }}>
+                          {req.days}
+                        </td>
+                        <td style={{ maxWidth: 280 }}>
+                          <div style={{ fontSize: 13 }}>{req.reason}</div>
+                          {req.adminNote && (
+                            <div
+                              style={{
+                                fontSize: 12,
+                                color: 'var(--ps-text-muted)',
+                                marginTop: 3,
+                              }}
+                            >
+                              Admin: {req.adminNote}
+                            </div>
+                          )}
+                        </td>
+                        <td>
+                          <StatusBadge status={req.status} />
+                        </td>
+                        <td style={{ textAlign: 'right' }}>
+                          <div style={{ display: 'inline-flex', gap: 6 }}>
+                            {isAdmin && req.status === 'Pending' && (
+                              <>
+                                <button
+                                  className="btn btn-primary btn-sm"
+                                  style={{ padding: '6px 10px' }}
+                                  onClick={() =>
+                                    reviewLeaveRequest(req.id, 'Approved', 'Approved')
+                                  }
+                                  title="Approve"
+                                  aria-label="Approve request"
+                                >
+                                  <Check size={13} strokeWidth={1.8} />
+                                </button>
+                                <button
+                                  className="btn btn-danger btn-sm"
+                                  style={{ padding: '6px 10px' }}
+                                  onClick={() =>
+                                    reviewLeaveRequest(req.id, 'Rejected', 'Declined')
+                                  }
+                                  title="Decline"
+                                  aria-label="Decline request"
+                                >
+                                  <X size={13} strokeWidth={1.8} />
+                                </button>
+                              </>
+                            )}
+                            {isAdmin && (
+                              <button
+                                className="btn-icon"
+                                onClick={() => openEditRequest(req)}
+                                title="Edit request"
+                                aria-label="Edit request"
+                              >
+                                <Edit2 size={14} strokeWidth={1.6} />
+                              </button>
+                            )}
+                            {(isAdmin || req.status === 'Pending') && (
+                              <button
+                                className="btn-icon danger"
+                                onClick={() => setCancelTarget(req)}
+                                title={isAdmin ? 'Delete request' : 'Withdraw request'}
+                                aria-label={isAdmin ? 'Delete request' : 'Withdraw request'}
+                              >
+                                <Trash2 size={14} strokeWidth={1.6} />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
+        </>
+      ) : (
+        /* Admin Leave Balances Table */
+        <div className="table-wrap">
+          <table className="ps-table">
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Department</th>
+                <th>Casual leave</th>
+                <th>Sick leave</th>
+                <th>Earned leave</th>
+                <th>Total remaining</th>
+                <th style={{ textAlign: 'right' }}>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {staff.map((member) => {
+                const total =
+                  member.leaveBalances.casual +
+                  member.leaveBalances.sick +
+                  member.leaveBalances.earned;
+                return (
+                  <tr key={member.id}>
+                    <td>
+                      <div style={{ fontWeight: 600, color: '#fff' }}>{member.name}</div>
+                      <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                        {member.id} · {member.designation}
+                      </div>
+                    </td>
+                    <td>{member.department}</td>
+                    <td className="font-accent tabular-nums" style={{ fontWeight: 600 }}>
+                      {member.leaveBalances.casual} days
+                    </td>
+                    <td className="font-accent tabular-nums" style={{ fontWeight: 600 }}>
+                      {member.leaveBalances.sick} days
+                    </td>
+                    <td className="font-accent tabular-nums" style={{ fontWeight: 600 }}>
+                      {member.leaveBalances.earned} days
+                    </td>
+                    <td
+                      className="font-accent tabular-nums"
+                      style={{ fontWeight: 600, color: 'var(--ps-accent)' }}
+                    >
+                      {total} days
+                    </td>
+                    <td style={{ textAlign: 'right' }}>
+                      <button
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => openBalanceModal(member)}
+                      >
+                        <Edit2 size={13} strokeWidth={1.6} />
+                        Adjust
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
 
@@ -528,9 +509,9 @@ export const LeaveView: React.FC = () => {
         <div className="modal-backdrop" role="dialog" aria-modal="true">
           <div className="modal-card">
             <div className="modal-header">
-              <h3 className="modal-title">Apply for Leave</h3>
-              <button className="btn-icon" onClick={() => setApplyOpen(false)}>
-                <X size={16} />
+              <h3 className="modal-title">Request leave</h3>
+              <button className="btn-icon" onClick={() => setApplyOpen(false)} aria-label="Close">
+                <X size={16} strokeWidth={1.6} />
               </button>
             </div>
             <form onSubmit={handleApplySubmit}>
@@ -541,7 +522,7 @@ export const LeaveView: React.FC = () => {
                       padding: '10px 12px',
                       borderRadius: 8,
                       background: 'var(--ps-red-tint)',
-                      color: '#ffb4b4',
+                      color: '#ffd0d0',
                       fontSize: 13,
                     }}
                   >
@@ -550,7 +531,7 @@ export const LeaveView: React.FC = () => {
                 )}
 
                 <div className="field-group">
-                  <label className="field-label">Leave Type</label>
+                  <label className="field-label">Leave type</label>
                   <select
                     className="select"
                     value={applyType}
@@ -579,12 +560,12 @@ export const LeaveView: React.FC = () => {
                     onChange={(e) => setApplyHalfDay(e.target.checked)}
                     style={{ accentColor: 'var(--ps-accent)', width: 16, height: 16 }}
                   />
-                  Request Half Day (0.5 day)
+                  Request half day (0.5 day)
                 </label>
 
                 <div className="grid-2">
                   <div className="field-group">
-                    <label className="field-label">Start Date</label>
+                    <label className="field-label">Start date</label>
                     <input
                       className="input"
                       type="date"
@@ -597,7 +578,7 @@ export const LeaveView: React.FC = () => {
                     />
                   </div>
                   <div className="field-group">
-                    <label className="field-label">End Date</label>
+                    <label className="field-label">End date</label>
                     <input
                       className="input"
                       type="date"
@@ -612,10 +593,9 @@ export const LeaveView: React.FC = () => {
 
                 <div
                   style={{
-                    backgroundColor: '#121212',
-                    border: '1px solid var(--ps-border)',
-                    borderRadius: 8,
-                    padding: '10px 12px',
+                    borderTop: '1px solid var(--ps-hairline)',
+                    borderBottom: '1px solid var(--ps-hairline)',
+                    padding: '10px 0',
                     fontSize: 12.5,
                     display: 'flex',
                     justifyContent: 'space-between',
@@ -623,7 +603,7 @@ export const LeaveView: React.FC = () => {
                   }}
                 >
                   <span style={{ color: 'var(--ps-text-muted)' }}>
-                    Chargeable working days (excludes weekends &amp; holidays)
+                    Working days counted (excludes weekends and holidays)
                   </span>
                   <strong className="font-accent tabular-nums" style={{ color: 'var(--ps-accent)' }}>
                     {leavePreview.days} day{leavePreview.days === 1 ? '' : 's'}
@@ -632,16 +612,16 @@ export const LeaveView: React.FC = () => {
 
                 {leavePreview.excludedHolidays.length > 0 && (
                   <div style={{ fontSize: 12, color: 'var(--ps-green)' }}>
-                    Excluded company holiday(s):{' '}
+                    Excluded company holidays:{' '}
                     {leavePreview.excludedHolidays.map((h) => h.name).join(', ')}
                   </div>
                 )}
 
                 <div className="field-group">
-                  <label className="field-label">Reason</label>
+                  <label className="field-label">Reason &amp; handoff</label>
                   <textarea
                     className="textarea"
-                    placeholder="Mention reason and any handoff notes..."
+                    placeholder="Brief reason and who is covering your tasks"
                     value={applyReason}
                     onChange={(e) => setApplyReason(e.target.value)}
                     required
@@ -657,7 +637,7 @@ export const LeaveView: React.FC = () => {
                   Cancel
                 </button>
                 <button type="submit" className="btn btn-primary btn-sm">
-                  Submit Request
+                  Submit request
                 </button>
               </div>
             </form>
@@ -670,16 +650,16 @@ export const LeaveView: React.FC = () => {
         <div className="modal-backdrop" role="dialog" aria-modal="true">
           <div className="modal-card">
             <div className="modal-header">
-              <h3 className="modal-title">Edit Leave Request ({editReq.id})</h3>
-              <button className="btn-icon" onClick={() => setEditReq(null)}>
-                <X size={16} />
+              <h3 className="modal-title">Edit leave request · {editReq.id}</h3>
+              <button className="btn-icon" onClick={() => setEditReq(null)} aria-label="Close">
+                <X size={16} strokeWidth={1.6} />
               </button>
             </div>
             <form onSubmit={handleSaveEditRequest}>
               <div className="modal-body">
                 <div className="grid-2">
                   <div className="field-group">
-                    <label className="field-label">Leave Type</label>
+                    <label className="field-label">Leave type</label>
                     <select
                       className="select"
                       value={editType}
@@ -693,7 +673,7 @@ export const LeaveView: React.FC = () => {
                     </select>
                   </div>
                   <div className="field-group">
-                    <label className="field-label">Approval Status</label>
+                    <label className="field-label">Status</label>
                     <select
                       className="select"
                       value={editStatus}
@@ -707,7 +687,7 @@ export const LeaveView: React.FC = () => {
                 </div>
                 <div className="grid-2">
                   <div className="field-group">
-                    <label className="field-label">Start Date</label>
+                    <label className="field-label">Start date</label>
                     <input
                       className="input"
                       type="date"
@@ -716,7 +696,7 @@ export const LeaveView: React.FC = () => {
                     />
                   </div>
                   <div className="field-group">
-                    <label className="field-label">End Date</label>
+                    <label className="field-label">End date</label>
                     <input
                       className="input"
                       type="date"
@@ -741,10 +721,10 @@ export const LeaveView: React.FC = () => {
                     onChange={(e) => setEditHalfDay(e.target.checked)}
                     style={{ accentColor: 'var(--ps-accent)', width: 16, height: 16 }}
                   />
-                  Half Day
+                  Half day
                 </label>
                 <div className="field-group">
-                  <label className="field-label">Employee Reason</label>
+                  <label className="field-label">Employee reason</label>
                   <textarea
                     className="textarea"
                     value={editReason}
@@ -752,11 +732,11 @@ export const LeaveView: React.FC = () => {
                   />
                 </div>
                 <div className="field-group">
-                  <label className="field-label">Admin Remarks</label>
+                  <label className="field-label">Admin note</label>
                   <input
                     className="input"
                     type="text"
-                    placeholder="Optional approval/rejection note"
+                    placeholder="Optional note for the employee"
                     value={editNote}
                     onChange={(e) => setEditNote(e.target.value)}
                   />
@@ -771,7 +751,7 @@ export const LeaveView: React.FC = () => {
                   Cancel
                 </button>
                 <button type="submit" className="btn btn-primary btn-sm">
-                  Save &amp; Sync
+                  Save changes
                 </button>
               </div>
             </form>
@@ -784,15 +764,15 @@ export const LeaveView: React.FC = () => {
         <div className="modal-backdrop" role="dialog" aria-modal="true">
           <div className="modal-card" style={{ maxWidth: 440 }}>
             <div className="modal-header">
-              <h3 className="modal-title">Edit Leave Balances — {balanceStaff.name}</h3>
-              <button className="btn-icon" onClick={() => setBalanceStaff(null)}>
-                <X size={16} />
+              <h3 className="modal-title">Adjust leave balances · {balanceStaff.name}</h3>
+              <button className="btn-icon" onClick={() => setBalanceStaff(null)} aria-label="Close">
+                <X size={16} strokeWidth={1.6} />
               </button>
             </div>
             <form onSubmit={handleSaveBalance}>
               <div className="modal-body">
                 <div className="field-group">
-                  <label className="field-label">Casual Leave (days)</label>
+                  <label className="field-label">Casual leave (days)</label>
                   <input
                     className="input"
                     type="number"
@@ -805,7 +785,7 @@ export const LeaveView: React.FC = () => {
                   />
                 </div>
                 <div className="field-group">
-                  <label className="field-label">Sick Leave (days)</label>
+                  <label className="field-label">Sick leave (days)</label>
                   <input
                     className="input"
                     type="number"
@@ -818,7 +798,7 @@ export const LeaveView: React.FC = () => {
                   />
                 </div>
                 <div className="field-group">
-                  <label className="field-label">Earned Leave (days)</label>
+                  <label className="field-label">Earned leave (days)</label>
                   <input
                     className="input"
                     type="number"
@@ -840,7 +820,7 @@ export const LeaveView: React.FC = () => {
                   Cancel
                 </button>
                 <button type="submit" className="btn btn-primary btn-sm">
-                  Save Balances
+                  Save balances
                 </button>
               </div>
             </form>
@@ -850,9 +830,9 @@ export const LeaveView: React.FC = () => {
 
       <ConfirmModal
         open={Boolean(cancelTarget)}
-        title={isAdmin ? 'Delete Leave Request?' : 'Cancel Leave Request?'}
-        description={`Remove leave request ${cancelTarget?.id} (${cancelTarget?.type})?`}
-        confirmLabel={isAdmin ? 'Delete Request' : 'Cancel Request'}
+        title={isAdmin ? 'Delete leave request?' : 'Withdraw leave request?'}
+        description={`Remove leave request ${cancelTarget?.id} (${cancelTarget?.type}) from the schedule.`}
+        confirmLabel={isAdmin ? 'Delete request' : 'Withdraw request'}
         danger={true}
         onConfirm={() => {
           if (cancelTarget) cancelLeaveRequest(cancelTarget.id);

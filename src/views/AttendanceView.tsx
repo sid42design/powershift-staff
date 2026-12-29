@@ -34,6 +34,15 @@ const ALL_STATUSES: AttendanceStatus[] = [
   'Holiday',
 ];
 
+const STATUS_DOT: Record<AttendanceStatus, string> = {
+  Present: 'var(--ps-green)',
+  'Half Day': 'var(--ps-amber)',
+  Late: 'var(--ps-amber)',
+  Absent: 'var(--ps-red)',
+  'On Leave': 'var(--ps-blue)',
+  Holiday: 'var(--ps-accent)',
+};
+
 export const AttendanceView: React.FC = () => {
   const {
     currentUser,
@@ -125,11 +134,10 @@ export const AttendanceView: React.FC = () => {
     return counts;
   }, [visibleRecords]);
 
-  // Calendar grid generation for monthFilter
   const calendarDays = useMemo(() => {
     const [y, m] = monthFilter.split('-').map(Number);
     if (!y || !m) return { leadingEmpty: 0, days: [] as string[] };
-    const firstDow = new Date(y, m - 1, 1).getDay(); // 0=Sun..6=Sat
+    const firstDow = new Date(y, m - 1, 1).getDay();
     const totalDays = new Date(y, m, 0).getDate();
     const days: string[] = [];
     for (let d = 1; d <= totalDays; d++) {
@@ -206,11 +214,11 @@ export const AttendanceView: React.FC = () => {
         'Employee ID',
         'Employee Name',
         'Department',
-        'Check In',
-        'Check Out',
+        'Clock In',
+        'Clock Out',
         'Duration',
         'Status',
-        'Admin Override',
+        'Adjusted by Admin',
         'Notes',
       ],
       visibleRecords.map((r) => {
@@ -232,16 +240,14 @@ export const AttendanceView: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <div className="page-header" style={{ marginBottom: 4 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+      <div className="page-header">
         <div>
-          <h1 className="page-title">
-            {isAdmin ? 'Attendance Management' : 'My Attendance'}
-          </h1>
+          <h1 className="page-title">{isAdmin ? 'Attendance' : 'My attendance'}</h1>
           <p className="page-subtitle">
             {isAdmin
-              ? 'Review daily logs, override records, mark team attendance, and export monthly CSV reports.'
-              : 'Track your daily check-in/out logs, monthly calendar, and export personal attendance CSV.'}
+              ? 'Inspect daily clock-ins, adjust entries, and export monthly CSV logs'
+              : 'Review your daily shift logs, monthly calendar, and CSV export'}
           </p>
         </div>
 
@@ -251,8 +257,8 @@ export const AttendanceView: React.FC = () => {
               className="btn btn-primary btn-sm"
               onClick={() => clockIn(currentUser.id)}
             >
-              <LogIn size={14} />
-              Clock In Today
+              <LogIn size={14} strokeWidth={1.6} />
+              Clock in
             </button>
           )}
           {currentUser && myTodayRecord?.checkIn && !myTodayRecord?.checkOut && (
@@ -260,56 +266,72 @@ export const AttendanceView: React.FC = () => {
               className="btn btn-primary btn-sm"
               onClick={() => clockOut(currentUser.id)}
             >
-              <LogOutIcon size={14} />
-              Clock Out Today
+              <LogOutIcon size={14} strokeWidth={1.6} />
+              Clock out
             </button>
           )}
           <button className="btn btn-secondary btn-sm" onClick={handleExportCSV}>
-            <Download size={14} />
+            <Download size={14} strokeWidth={1.6} />
             Export CSV
           </button>
           {isAdmin && (
             <>
               <button
-                className="btn btn-ghost btn-sm"
+                className="btn btn-secondary btn-sm"
                 onClick={() => setBulkOpen(true)}
               >
-                <Users size={14} />
-                Bulk Mark Date
+                <Users size={14} strokeWidth={1.6} />
+                Mark date
               </button>
               <button className="btn btn-primary btn-sm" onClick={openAddModal}>
-                <Plus size={14} />
-                Add / Override
+                <Plus size={14} strokeWidth={1.6} />
+                Add entry
               </button>
             </>
           )}
         </div>
       </div>
 
-      {/* Summary Chips */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+      {/* Inline Status Tallies (No separate container cards) */}
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: '10px 24px',
+          paddingBottom: 18,
+          borderBottom: '1px solid var(--ps-hairline)',
+        }}
+      >
         {ALL_STATUSES.map((st) => (
           <div
             key={st}
-            className="panel"
             style={{
-              padding: '10px 14px',
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
-              gap: 10,
+              gap: 8,
+              fontSize: 13,
             }}
           >
-            <StatusBadge status={st} />
-            <span className="font-accent tabular-nums" style={{ fontWeight: 700, color: '#fff' }}>
+            <span
+              style={{
+                width: 7,
+                height: 7,
+                borderRadius: '50%',
+                backgroundColor: STATUS_DOT[st],
+              }}
+            />
+            <span style={{ color: 'var(--ps-text-muted)' }}>{st}</span>
+            <span className="font-accent tabular-nums" style={{ fontWeight: 600, color: '#ffffff' }}>
               {summary[st]}
             </span>
           </div>
         ))}
       </div>
 
-      {/* Filter Bar */}
-      <div className="filter-bar">
-        <div className="field-group" style={{ minWidth: 155 }}>
+      {/* Unboxed Filter Row */}
+      <div className="filter-row">
+        <div style={{ minWidth: 155 }}>
           <input
             className="input"
             type="month"
@@ -325,8 +347,9 @@ export const AttendanceView: React.FC = () => {
             value={employeeFilter}
             onChange={(e) => setEmployeeFilter(e.target.value)}
             style={{ width: 'auto', minWidth: 190 }}
+            aria-label="Filter by employee"
           >
-            <option value="ALL">All Team Members</option>
+            <option value="ALL">All team members</option>
             {staff.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name} ({s.id})
@@ -340,8 +363,9 @@ export const AttendanceView: React.FC = () => {
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as 'ALL' | AttendanceStatus)}
           style={{ width: 'auto', minWidth: 150 }}
+          aria-label="Filter by status"
         >
-          <option value="ALL">All Statuses</option>
+          <option value="ALL">All statuses</option>
           {ALL_STATUSES.map((st) => (
             <option key={st} value={st}>
               {st}
@@ -352,6 +376,7 @@ export const AttendanceView: React.FC = () => {
         <div style={{ position: 'relative', flex: '1 1 180px', maxWidth: 260 }}>
           <Search
             size={15}
+            strokeWidth={1.6}
             style={{
               position: 'absolute',
               left: 11,
@@ -362,46 +387,26 @@ export const AttendanceView: React.FC = () => {
           />
           <input
             className="input"
-            placeholder="Search notes or staff..."
+            placeholder="Search by name or note"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{ paddingLeft: 34 }}
           />
         </div>
 
-        <div
-          style={{
-            marginLeft: 'auto',
-            display: 'inline-flex',
-            backgroundColor: '#0e0e0e',
-            border: '1px solid var(--ps-border)',
-            borderRadius: 8,
-            padding: 3,
-            gap: 3,
-          }}
-        >
+        <div className="tab-strip" style={{ marginLeft: 'auto' }}>
           <button
-            className={`btn btn-sm ${viewMode === 'table' ? 'btn-primary' : ''}`}
-            style={
-              viewMode !== 'table'
-                ? { background: 'transparent', color: 'var(--ps-text-muted)' }
-                : undefined
-            }
+            className={`tab-btn ${viewMode === 'table' ? 'active' : ''}`}
             onClick={() => setViewMode('table')}
           >
-            <List size={14} />
+            <List size={14} strokeWidth={1.6} />
             Log
           </button>
           <button
-            className={`btn btn-sm ${viewMode === 'calendar' ? 'btn-primary' : ''}`}
-            style={
-              viewMode !== 'calendar'
-                ? { background: 'transparent', color: 'var(--ps-text-muted)' }
-                : undefined
-            }
+            className={`tab-btn ${viewMode === 'calendar' ? 'active' : ''}`}
             onClick={() => setViewMode('calendar')}
           >
-            <Calendar size={14} />
+            <Calendar size={14} strokeWidth={1.6} />
             Calendar
           </button>
         </div>
@@ -409,108 +414,106 @@ export const AttendanceView: React.FC = () => {
 
       {/* Table or Calendar View */}
       {viewMode === 'table' ? (
-        <div className="panel" style={{ overflow: 'hidden' }}>
-          <div className="table-wrap">
-            <table className="ps-table">
-              <thead>
+        <div className="table-wrap">
+          <table className="ps-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                {isAdmin && <th>Employee</th>}
+                <th>Clock in</th>
+                <th>Clock out</th>
+                <th>Duration</th>
+                <th>Status</th>
+                <th>Notes</th>
+                {isAdmin && <th style={{ textAlign: 'right' }}>Actions</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {visibleRecords.length === 0 ? (
                 <tr>
-                  <th>Date</th>
-                  {isAdmin && <th>Employee</th>}
-                  <th>Check In</th>
-                  <th>Check Out</th>
-                  <th>Hours</th>
-                  <th>Status</th>
-                  <th>Notes</th>
-                  {isAdmin && <th style={{ textAlign: 'right' }}>Actions</th>}
+                  <td
+                    colSpan={isAdmin ? 8 : 6}
+                    style={{ textAlign: 'center', padding: 36, color: 'var(--ps-text-muted)' }}
+                  >
+                    No attendance entries match these filters for {formatMonthLabel(monthFilter)}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {visibleRecords.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={isAdmin ? 8 : 6}
-                      style={{ textAlign: 'center', padding: 36, color: 'var(--ps-text-muted)' }}
-                    >
-                      No attendance entries found for {formatMonthLabel(monthFilter)}.
-                    </td>
-                  </tr>
-                ) : (
-                  visibleRecords.map((rec) => {
-                    const emp = staffMap.get(rec.staffId);
-                    return (
-                      <tr key={rec.id}>
-                        <td className="tabular-nums" style={{ fontWeight: 600, color: '#fff' }}>
-                          {formatDate(rec.date)}
-                        </td>
-                        {isAdmin && (
-                          <td>
-                            <div style={{ fontWeight: 700, color: '#fff' }}>
-                              {emp?.name ?? rec.staffId}
-                            </div>
-                            <div style={{ fontSize: 11, color: 'var(--ps-text-muted)' }}>
-                              {rec.staffId} • {emp?.department}
-                            </div>
-                          </td>
-                        )}
-                        <td className="tabular-nums">{formatTime12(rec.checkIn)}</td>
-                        <td className="tabular-nums">{formatTime12(rec.checkOut)}</td>
-                        <td className="tabular-nums" style={{ color: 'var(--ps-text-muted)' }}>
-                          {calcDurationHours(rec.checkIn, rec.checkOut)}
-                        </td>
+              ) : (
+                visibleRecords.map((rec) => {
+                  const emp = staffMap.get(rec.staffId);
+                  return (
+                    <tr key={rec.id}>
+                      <td className="tabular-nums" style={{ fontWeight: 500, color: '#fff' }}>
+                        {formatDate(rec.date)}
+                      </td>
+                      {isAdmin && (
                         <td>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <StatusBadge status={rec.status} />
-                            {rec.overriddenByAdmin && (
-                              <span
-                                title="Edited by Admin"
-                                style={{
-                                  fontSize: 10.5,
-                                  color: 'var(--ps-accent)',
-                                  fontWeight: 700,
-                                }}
-                              >
-                                EDITED
-                              </span>
-                            )}
+                          <div style={{ fontWeight: 600, color: '#fff' }}>
+                            {emp?.name ?? rec.staffId}
+                          </div>
+                          <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                            {rec.staffId} · {emp?.department}
                           </div>
                         </td>
-                        <td style={{ color: 'var(--ps-text-muted)', fontSize: 12.5 }}>
-                          {rec.notes || '—'}
+                      )}
+                      <td className="tabular-nums">{formatTime12(rec.checkIn)}</td>
+                      <td className="tabular-nums">{formatTime12(rec.checkOut)}</td>
+                      <td className="tabular-nums" style={{ color: 'var(--ps-text-muted)' }}>
+                        {calcDurationHours(rec.checkIn, rec.checkOut)}
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <StatusBadge status={rec.status} />
+                          {rec.overriddenByAdmin && (
+                            <span
+                              title="Adjusted by Admin"
+                              style={{
+                                fontSize: 11.5,
+                                color: 'var(--ps-text-muted)',
+                              }}
+                            >
+                              Adjusted
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td style={{ color: 'var(--ps-text-muted)', fontSize: 12.5 }}>
+                        {rec.notes || '—'}
+                      </td>
+                      {isAdmin && (
+                        <td style={{ textAlign: 'right' }}>
+                          <div style={{ display: 'inline-flex', gap: 4 }}>
+                            <button
+                              className="btn-icon"
+                              onClick={() => openEditModal(rec)}
+                              title="Edit entry"
+                              aria-label="Edit entry"
+                            >
+                              <Edit2 size={14} strokeWidth={1.6} />
+                            </button>
+                            <button
+                              className="btn-icon danger"
+                              onClick={() => setDeleteTarget(rec)}
+                              title="Delete entry"
+                              aria-label="Delete entry"
+                            >
+                              <Trash2 size={14} strokeWidth={1.6} />
+                            </button>
+                          </div>
                         </td>
-                        {isAdmin && (
-                          <td style={{ textAlign: 'right' }}>
-                            <div style={{ display: 'inline-flex', gap: 6 }}>
-                              <button
-                                className="btn-icon"
-                                onClick={() => openEditModal(rec)}
-                                title="Edit / Override"
-                              >
-                                <Edit2 size={14} />
-                              </button>
-                              <button
-                                className="btn-icon danger"
-                                onClick={() => setDeleteTarget(rec)}
-                                title="Delete record"
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </div>
-                          </td>
-                        )}
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+                      )}
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
       ) : (
-        <div className="panel" style={{ overflow: 'hidden' }}>
+        <div>
           <div
             style={{
-              padding: '14px 18px',
-              borderBottom: '1px solid var(--ps-border)',
+              paddingBottom: 14,
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
@@ -519,16 +522,16 @@ export const AttendanceView: React.FC = () => {
             }}
           >
             <div>
-              <strong style={{ color: '#fff' }}>
-                {formatMonthLabel(monthFilter)} Calendar
+              <strong style={{ color: '#fff', fontWeight: 600 }}>
+                {formatMonthLabel(monthFilter)}
               </strong>
-              <span style={{ color: 'var(--ps-text-muted)', marginLeft: 10, fontSize: 12.5 }}>
-                Showing: {staffMap.get(calendarTargetStaffId)?.name ?? 'Employee'}
+              <span style={{ color: 'var(--ps-text-muted)', marginLeft: 10, fontSize: 13 }}>
+                {staffMap.get(calendarTargetStaffId)?.name ?? 'Employee'}
               </span>
             </div>
             {isAdmin && employeeFilter === 'ALL' && (
-              <span style={{ fontSize: 12, color: 'var(--ps-accent)' }}>
-                Tip: Select a specific employee in the filter above to inspect their calendar.
+              <span style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
+                Select a team member above to view their individual calendar
               </span>
             )}
           </div>
@@ -582,7 +585,7 @@ export const AttendanceView: React.FC = () => {
                       className="font-accent tabular-nums"
                       style={{
                         fontSize: 12,
-                        fontWeight: 700,
+                        fontWeight: 600,
                         color:
                           dateStr === todayISO
                             ? 'var(--ps-accent)'
@@ -594,8 +597,8 @@ export const AttendanceView: React.FC = () => {
                       {dayNum}
                     </span>
                     {isWeekend && !rec && (
-                      <span style={{ fontSize: 10, color: 'var(--ps-text-dim)' }}>
-                        WEEKEND
+                      <span style={{ fontSize: 10.5, color: 'var(--ps-text-dim)' }}>
+                        Off
                       </span>
                     )}
                   </div>
@@ -606,7 +609,7 @@ export const AttendanceView: React.FC = () => {
                         {rec.checkIn && (
                           <span
                             className="tabular-nums"
-                            style={{ fontSize: 10.5, color: 'var(--ps-text-muted)' }}
+                            style={{ fontSize: 11, color: 'var(--ps-text-muted)' }}
                           >
                             {rec.checkIn}
                             {rec.checkOut ? `–${rec.checkOut}` : ''}
@@ -616,7 +619,7 @@ export const AttendanceView: React.FC = () => {
                     ) : hol ? (
                       <>
                         <StatusBadge status="Holiday" />
-                        <span style={{ fontSize: 10.5, color: 'var(--ps-text-muted)' }}>
+                        <span style={{ fontSize: 11, color: 'var(--ps-text-muted)' }}>
                           {hol.name}
                         </span>
                       </>
@@ -635,17 +638,17 @@ export const AttendanceView: React.FC = () => {
           <div className="modal-card">
             <div className="modal-header">
               <h3 className="modal-title">
-                {editingRec ? 'Override Attendance Record' : 'Add Attendance Record'}
+                {editingRec ? 'Edit attendance entry' : 'Add attendance entry'}
               </h3>
-              <button className="btn-icon" onClick={() => setEditOpen(false)}>
-                <X size={16} />
+              <button className="btn-icon" onClick={() => setEditOpen(false)} aria-label="Close">
+                <X size={16} strokeWidth={1.6} />
               </button>
             </div>
             <form onSubmit={handleSaveRecord}>
               <div className="modal-body">
                 <div className="grid-2">
                   <div className="field-group">
-                    <label className="field-label">Staff Member</label>
+                    <label className="field-label">Staff member</label>
                     <select
                       className="select"
                       value={formStaffId}
@@ -691,7 +694,7 @@ export const AttendanceView: React.FC = () => {
                   formStatus === 'Half Day') && (
                   <div className="grid-2">
                     <div className="field-group">
-                      <label className="field-label">Check In</label>
+                      <label className="field-label">Clock in</label>
                       <input
                         className="input"
                         type="time"
@@ -700,7 +703,7 @@ export const AttendanceView: React.FC = () => {
                       />
                     </div>
                     <div className="field-group">
-                      <label className="field-label">Check Out</label>
+                      <label className="field-label">Clock out</label>
                       <input
                         className="input"
                         type="time"
@@ -712,11 +715,11 @@ export const AttendanceView: React.FC = () => {
                 )}
 
                 <div className="field-group">
-                  <label className="field-label">Override Reason / Notes</label>
+                  <label className="field-label">Adjustment note</label>
                   <input
                     className="input"
                     type="text"
-                    placeholder="e.g. Manual shift adjustment approved by Admin"
+                    placeholder="Reason for manual adjustment"
                     value={formNotes}
                     onChange={(e) => setFormNotes(e.target.value)}
                   />
@@ -731,7 +734,7 @@ export const AttendanceView: React.FC = () => {
                   Cancel
                 </button>
                 <button type="submit" className="btn btn-primary btn-sm">
-                  Save Attendance
+                  Save entry
                 </button>
               </div>
             </form>
@@ -744,9 +747,9 @@ export const AttendanceView: React.FC = () => {
         <div className="modal-backdrop" role="dialog" aria-modal="true">
           <div className="modal-card" style={{ maxWidth: 460 }}>
             <div className="modal-header">
-              <h3 className="modal-title">Bulk Mark Active Team Attendance</h3>
-              <button className="btn-icon" onClick={() => setBulkOpen(false)}>
-                <X size={16} />
+              <h3 className="modal-title">Mark attendance for date</h3>
+              <button className="btn-icon" onClick={() => setBulkOpen(false)} aria-label="Close">
+                <X size={16} strokeWidth={1.6} />
               </button>
             </div>
             <form onSubmit={handleBulkSubmit}>
@@ -762,7 +765,7 @@ export const AttendanceView: React.FC = () => {
                   />
                 </div>
                 <div className="field-group">
-                  <label className="field-label">Status for All Active Staff</label>
+                  <label className="field-label">Status for all active staff</label>
                   <select
                     className="select"
                     value={bulkStatus}
@@ -776,11 +779,11 @@ export const AttendanceView: React.FC = () => {
                   </select>
                 </div>
                 <div className="field-group">
-                  <label className="field-label">Notes (optional)</label>
+                  <label className="field-label">Note (optional)</label>
                   <input
                     className="input"
                     type="text"
-                    placeholder="e.g. Studio offsite day"
+                    placeholder="Team offsite or schedule update"
                     value={bulkNotes}
                     onChange={(e) => setBulkNotes(e.target.value)}
                   />
@@ -795,7 +798,7 @@ export const AttendanceView: React.FC = () => {
                   Cancel
                 </button>
                 <button type="submit" className="btn btn-primary btn-sm">
-                  Apply to Active Staff
+                  Apply to active staff
                 </button>
               </div>
             </form>
@@ -805,11 +808,11 @@ export const AttendanceView: React.FC = () => {
 
       <ConfirmModal
         open={Boolean(deleteTarget)}
-        title="Delete Attendance Record?"
-        description={`Delete attendance log for ${
+        title="Delete attendance entry?"
+        description={`Remove the attendance log for ${
           deleteTarget ? staffMap.get(deleteTarget.staffId)?.name ?? deleteTarget.staffId : ''
-        } on ${deleteTarget ? formatDate(deleteTarget.date) : ''}?`}
-        confirmLabel="Delete Record"
+        } on ${deleteTarget ? formatDate(deleteTarget.date) : ''}.`}
+        confirmLabel="Delete entry"
         danger={true}
         onConfirm={() => {
           if (deleteTarget) deleteAttendance(deleteTarget.id);

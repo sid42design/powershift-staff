@@ -39,12 +39,12 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
                 color: danger ? 'var(--ps-red)' : 'var(--ps-accent)',
               }}
             >
-              <AlertTriangle size={17} />
+              <AlertTriangle size={16} strokeWidth={1.6} />
             </div>
             <h3 className="modal-title">{title}</h3>
           </div>
           <button className="btn-icon" onClick={onCancel} aria-label="Close">
-            <X size={16} />
+            <X size={16} strokeWidth={1.6} />
           </button>
         </div>
         <div className="modal-body">

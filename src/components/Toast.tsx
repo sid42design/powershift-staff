@@ -25,36 +25,36 @@ export const ToastContainer: React.FC = () => {
       {toasts.map((t) => {
         const icon =
           t.type === 'success' ? (
-            <CheckCircle2 size={18} color="var(--ps-accent)" />
+            <CheckCircle2 size={16} strokeWidth={1.6} color="var(--ps-accent)" />
           ) : t.type === 'error' ? (
-            <XCircle size={18} color="var(--ps-red)" />
+            <XCircle size={16} strokeWidth={1.6} color="var(--ps-red)" />
           ) : (
-            <Info size={18} color="var(--ps-blue)" />
+            <Info size={16} strokeWidth={1.6} color="var(--ps-blue)" />
           );
 
         return (
           <div
             key={t.id}
             style={{
-              backgroundColor: '#161616',
+              backgroundColor: 'var(--ps-bg-surface)',
               border: `1px solid ${
                 t.type === 'success'
                   ? 'var(--ps-accent-border)'
                   : t.type === 'error'
-                  ? 'rgba(255, 79, 79, 0.45)'
-                  : 'var(--ps-border-strong)'
+                  ? 'rgba(255, 92, 92, 0.4)'
+                  : 'var(--ps-border)'
               }`,
               borderRadius: 10,
               padding: '12px 14px',
               display: 'flex',
               alignItems: 'flex-start',
               gap: 10,
-              boxShadow: '0 12px 32px rgba(0, 0, 0, 0.6)',
+              boxShadow: '0 12px 32px rgba(0, 0, 0, 0.72)',
             }}
           >
-            <div style={{ marginTop: 1, flexShrink: 0 }}>{icon}</div>
+            <div style={{ marginTop: 2, flexShrink: 0 }}>{icon}</div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontWeight: 700, fontSize: 13, color: '#ffffff' }}>
+              <div style={{ fontWeight: 600, fontSize: 13, color: '#ffffff' }}>
                 {t.title}
               </div>
               {t.description && (
@@ -80,7 +80,7 @@ export const ToastContainer: React.FC = () => {
               }}
               aria-label="Dismiss"
             >
-              <X size={14} />
+              <X size={14} strokeWidth={1.6} />
             </button>
           </div>
         );

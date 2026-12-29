@@ -65,7 +65,7 @@ export const HolidayView: React.FC = () => {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formDate || !formName.trim()) {
-      setFormError('Holiday date and name are required.');
+      setFormError('Enter both a holiday date and name to continue.');
       return;
     }
     saveHoliday({
@@ -80,27 +80,28 @@ export const HolidayView: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <div className="page-header" style={{ marginBottom: 4 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+      <div className="page-header">
         <div>
-          <h1 className="page-title">Company Holiday Calendar</h1>
+          <h1 className="page-title">Company holidays</h1>
           <p className="page-subtitle">
-            Holidays automatically reflect in attendance logs and exclude leave day deductions.
+            Company holidays mark attendance automatically and skip leave deductions
           </p>
         </div>
         {isAdmin && (
           <button className="btn btn-primary" onClick={openAdd}>
-            <Plus size={16} />
-            Add Holiday
+            <Plus size={16} strokeWidth={1.6} />
+            Add holiday
           </button>
         )}
       </div>
 
-      {/* Filters */}
-      <div className="filter-bar">
+      {/* Unboxed Filter Row */}
+      <div className="filter-row">
         <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: 320 }}>
           <Search
             size={15}
+            strokeWidth={1.6}
             style={{
               position: 'absolute',
               left: 11,
@@ -111,7 +112,7 @@ export const HolidayView: React.FC = () => {
           />
           <input
             className="input"
-            placeholder="Search holiday or location..."
+            placeholder="Search holidays"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{ paddingLeft: 34 }}
@@ -123,110 +124,114 @@ export const HolidayView: React.FC = () => {
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value as 'ALL' | HolidayType)}
           style={{ width: 'auto', minWidth: 160 }}
+          aria-label="Filter by holiday type"
         >
-          <option value="ALL">All Holiday Types</option>
+          <option value="ALL">All types</option>
           <option value="National">National</option>
           <option value="Regional">Regional</option>
           <option value="Company">Company</option>
         </select>
 
-        <div style={{ marginLeft: 'auto', fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
-          Showing <strong style={{ color: '#fff' }}>{filtered.length}</strong> holidays
+        <div
+          className="tabular-nums"
+          style={{ marginLeft: 'auto', fontSize: 12.5, color: 'var(--ps-text-muted)' }}
+        >
+          {filtered.length} holiday{filtered.length === 1 ? '' : 's'}
         </div>
       </div>
 
-      {/* Holiday Table */}
-      <div className="panel" style={{ overflow: 'hidden' }}>
-        <div className="table-wrap">
-          <table className="ps-table">
-            <thead>
+      {/* Open Holiday Table */}
+      <div className="table-wrap">
+        <table className="ps-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Holiday</th>
+              <th>Type</th>
+              <th>Location</th>
+              <th>Notes</th>
+              {isAdmin && <th style={{ textAlign: 'right' }}>Actions</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.length === 0 ? (
               <tr>
-                <th>Date</th>
-                <th>Holiday Name</th>
-                <th>Type</th>
-                <th>Location</th>
-                <th>Notes</th>
-                {isAdmin && <th style={{ textAlign: 'right' }}>Actions</th>}
+                <td
+                  colSpan={isAdmin ? 6 : 5}
+                  style={{ textAlign: 'center', padding: 36, color: 'var(--ps-text-muted)' }}
+                >
+                  No holidays match the selected filter
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={isAdmin ? 6 : 5}
-                    style={{ textAlign: 'center', padding: 36, color: 'var(--ps-text-muted)' }}
-                  >
-                    No holidays match the selected filter.
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((h) => {
-                  const weekday = new Date(`${h.date}T00:00:00`).toLocaleDateString('en-IN', {
-                    weekday: 'short',
-                  });
-                  return (
-                    <tr key={h.id}>
-                      <td className="tabular-nums">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <CalendarDays size={15} color="var(--ps-accent)" />
-                          <div>
-                            <div style={{ fontWeight: 700, color: '#fff' }}>
-                              {formatDate(h.date)}
-                            </div>
-                            <div style={{ fontSize: 11, color: 'var(--ps-text-muted)' }}>
-                              {weekday}
-                            </div>
+            ) : (
+              filtered.map((h) => {
+                const weekday = new Date(`${h.date}T00:00:00`).toLocaleDateString('en-IN', {
+                  weekday: 'short',
+                });
+                return (
+                  <tr key={h.id}>
+                    <td className="tabular-nums">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <CalendarDays size={15} strokeWidth={1.6} color="var(--ps-accent)" />
+                        <div>
+                          <div style={{ fontWeight: 600, color: '#fff' }}>
+                            {formatDate(h.date)}
+                          </div>
+                          <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                            {weekday}
                           </div>
                         </div>
+                      </div>
+                    </td>
+                    <td style={{ fontWeight: 600, color: '#fff' }}>{h.name}</td>
+                    <td>
+                      <StatusBadge status={h.type} />
+                    </td>
+                    <td>
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          fontSize: 12.5,
+                          color: 'var(--ps-text-muted)',
+                        }}
+                      >
+                        <MapPin size={13} strokeWidth={1.6} />
+                        {h.location}
+                      </span>
+                    </td>
+                    <td style={{ color: 'var(--ps-text-muted)', fontSize: 12.5 }}>
+                      {h.description || '—'}
+                    </td>
+                    {isAdmin && (
+                      <td style={{ textAlign: 'right' }}>
+                        <div style={{ display: 'inline-flex', gap: 4 }}>
+                          <button
+                            className="btn-icon"
+                            onClick={() => openEdit(h)}
+                            title="Edit holiday"
+                            aria-label="Edit holiday"
+                          >
+                            <Edit2 size={14} strokeWidth={1.6} />
+                          </button>
+                          <button
+                            className="btn-icon danger"
+                            onClick={() => setDeleteTarget(h)}
+                            title="Delete holiday"
+                            aria-label="Delete holiday"
+                          >
+                            <Trash2 size={14} strokeWidth={1.6} />
+                          </button>
+                        </div>
                       </td>
-                      <td style={{ fontWeight: 700, color: '#fff' }}>{h.name}</td>
-                      <td>
-                        <StatusBadge status={h.type} />
-                      </td>
-                      <td>
-                        <span
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 5,
-                            fontSize: 12.5,
-                            color: 'var(--ps-text-muted)',
-                          }}
-                        >
-                          <MapPin size={13} />
-                          {h.location}
-                        </span>
-                      </td>
-                      <td style={{ color: 'var(--ps-text-muted)', fontSize: 12.5 }}>
-                        {h.description || '—'}
-                      </td>
-                      {isAdmin && (
-                        <td style={{ textAlign: 'right' }}>
-                          <div style={{ display: 'inline-flex', gap: 6 }}>
-                            <button
-                              className="btn-icon"
-                              onClick={() => openEdit(h)}
-                              title="Edit holiday"
-                            >
-                              <Edit2 size={14} />
-                            </button>
-                            <button
-                              className="btn-icon danger"
-                              onClick={() => setDeleteTarget(h)}
-                              title="Delete holiday"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
-                        </td>
-                      )}
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                    )}
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
       </div>
 
       {/* Add/Edit Holiday Modal */}
@@ -235,14 +240,14 @@ export const HolidayView: React.FC = () => {
           <div className="modal-card">
             <div className="modal-header">
               <h3 className="modal-title">
-                {editingHoliday ? 'Edit Company Holiday' : 'Add Company Holiday'}
+                {editingHoliday ? 'Edit company holiday' : 'Add company holiday'}
               </h3>
               <button
                 className="btn-icon"
                 onClick={() => setModalOpen(false)}
                 aria-label="Close"
               >
-                <X size={16} />
+                <X size={16} strokeWidth={1.6} />
               </button>
             </div>
             <form onSubmit={handleSave}>
@@ -253,7 +258,7 @@ export const HolidayView: React.FC = () => {
                       padding: '9px 12px',
                       borderRadius: 8,
                       background: 'var(--ps-red-tint)',
-                      color: '#ffb4b4',
+                      color: '#ffd0d0',
                       fontSize: 13,
                     }}
                   >
@@ -272,7 +277,7 @@ export const HolidayView: React.FC = () => {
                     />
                   </div>
                   <div className="field-group">
-                    <label className="field-label">Holiday Type</label>
+                    <label className="field-label">Holiday type</label>
                     <select
                       className="select"
                       value={formType}
@@ -285,31 +290,31 @@ export const HolidayView: React.FC = () => {
                   </div>
                 </div>
                 <div className="field-group">
-                  <label className="field-label">Holiday Name</label>
+                  <label className="field-label">Holiday name</label>
                   <input
                     className="input"
                     type="text"
-                    placeholder="e.g. Makar Sankranti"
+                    placeholder="Makar Sankranti"
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
                     required
                   />
                 </div>
                 <div className="field-group">
-                  <label className="field-label">Applicable Location</label>
+                  <label className="field-label">Office coverage</label>
                   <input
                     className="input"
                     type="text"
-                    placeholder="e.g. All Offices, Bengaluru HQ"
+                    placeholder="All Offices or Bengaluru HQ"
                     value={formLocation}
                     onChange={(e) => setFormLocation(e.target.value)}
                   />
                 </div>
                 <div className="field-group">
-                  <label className="field-label">Description (optional)</label>
+                  <label className="field-label">Notes (optional)</label>
                   <textarea
                     className="textarea"
-                    placeholder="Short note shown to staff..."
+                    placeholder="Short note visible to the team"
                     value={formDesc}
                     onChange={(e) => setFormDesc(e.target.value)}
                   />
@@ -324,7 +329,7 @@ export const HolidayView: React.FC = () => {
                   Cancel
                 </button>
                 <button type="submit" className="btn btn-primary btn-sm">
-                  {editingHoliday ? 'Save Changes' : 'Create Holiday'}
+                  {editingHoliday ? 'Save holiday' : 'Add holiday'}
                 </button>
               </div>
             </form>
@@ -334,9 +339,9 @@ export const HolidayView: React.FC = () => {
 
       <ConfirmModal
         open={Boolean(deleteTarget)}
-        title="Delete Holiday?"
-        description={`Remove "${deleteTarget?.name}" (${deleteTarget ? formatDate(deleteTarget.date) : ''})? Any auto-generated Holiday attendance entries for this date will be cleared.`}
-        confirmLabel="Delete Holiday"
+        title="Delete company holiday?"
+        description={`Remove "${deleteTarget?.name}" (${deleteTarget ? formatDate(deleteTarget.date) : ''}). Auto-generated holiday entries for this date will be cleared.`}
+        confirmLabel="Delete holiday"
         danger={true}
         onConfirm={() => {
           if (deleteTarget) deleteHoliday(deleteTarget.id);

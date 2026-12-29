@@ -39,7 +39,10 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
       label: entry.customDeductionLabel || 'Other Deductions',
       amount: entry.customDeductionAmount,
     },
-    { label: `Loss of Pay (${entry.lopDays} day${entry.lopDays === 1 ? '' : 's'})`, amount: entry.lopDeduction },
+    {
+      label: `Loss of Pay (${entry.lopDays} day${entry.lopDays === 1 ? '' : 's'})`,
+      amount: entry.lopDeduction,
+    },
   ];
 
   return (
@@ -48,10 +51,10 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
         <div className="modal-header no-print">
           <div>
             <h3 className="modal-title">
-              Salary Payslip — {formatMonthLabel(entry.month)}
+              Payslip · {formatMonthLabel(entry.month)}
             </h3>
             <div style={{ fontSize: 12, color: 'var(--ps-text-muted)', marginTop: 2 }}>
-              {staff.name} ({staff.id}) • Print-ready &amp; PDF export
+              {staff.name} ({staff.id}) · {entry.paymentStatus}
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -59,171 +62,148 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
               className="btn btn-secondary btn-sm"
               onClick={() => window.print()}
             >
-              <Printer size={15} />
-              Print Slip
+              <Printer size={15} strokeWidth={1.6} />
+              Print
             </button>
             <button
               className="btn btn-primary btn-sm"
               onClick={() => downloadPayslipPDF(entry, staff)}
             >
-              <Download size={15} />
+              <Download size={15} strokeWidth={1.6} />
               Download PDF
             </button>
             <button className="btn-icon" onClick={onClose} aria-label="Close">
-              <X size={16} />
+              <X size={16} strokeWidth={1.6} />
             </button>
           </div>
         </div>
 
-        <div className="modal-body" style={{ backgroundColor: '#0e0e0e' }}>
-          {/* Clean Print-Ready A4 Paper View */}
+        <div className="modal-body" style={{ backgroundColor: '#050505', padding: 24 }}>
+          {/* Full Dark Mode On-Screen Slip (prints black-on-white via @media print) */}
           <div
             className="payslip-paper"
             style={{
-              backgroundColor: '#ffffff',
-              color: '#111827',
+              backgroundColor: '#0b0b0b',
+              color: '#e1e1e1',
               borderRadius: 10,
               overflow: 'hidden',
-              border: '1px solid #2e2e2e',
+              border: '1px solid var(--ps-hairline)',
             }}
           >
             {/* Brand Header */}
             <div
+              className="payslip-print-header"
               style={{
-                backgroundColor: '#111111',
-                color: '#ffffff',
-                borderTop: '4px solid #bce13a',
-                padding: '22px 26px',
+                backgroundColor: '#050505',
+                borderTop: '3px solid #bce13a',
+                borderBottom: '1px solid var(--ps-hairline)',
+                padding: '20px 24px',
                 display: 'flex',
                 flexWrap: 'wrap',
-                alignItems: 'center',
+                alignItems: 'flex-start',
                 justifyContent: 'space-between',
                 gap: 16,
               }}
             >
               <div>
-                <PowershiftLogo height={24} variant="dark-ui" accentMark={true} />
+                <PowershiftLogo height={22} variant="dark-ui" accentMark={true} />
                 <div
                   style={{
-                    fontSize: 12,
-                    color: '#a1a1aa',
-                    marginTop: 8,
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                    color: '#ffffff',
+                    marginTop: 10,
                   }}
                 >
                   Powershift Private Limited
                 </div>
-                <div style={{ fontSize: 11.5, color: '#71717a', marginTop: 2 }}>
+                <div style={{ fontSize: 11.5, color: 'var(--ps-text-muted)', marginTop: 2 }}>
                   No 301, 3rd floor, Prestige eva mall, Brigade Road, Bengaluru, Karnataka, India – 560025
                 </div>
-                <div style={{ fontSize: 11.5, color: '#71717a', marginTop: 2 }}>
-                  care@powershift.in • powershift.in
+                <div style={{ fontSize: 11.5, color: 'var(--ps-text-dim)', marginTop: 2 }}>
+                  care@powershift.in · powershift.in
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
                 <div
-                  className="font-accent"
+                  className="font-accent payslip-print-accent"
                   style={{
-                    fontSize: 11,
-                    fontWeight: 700,
+                    fontSize: 12,
+                    fontWeight: 600,
                     color: '#bce13a',
-                    letterSpacing: '0.1em',
                   }}
                 >
-                  SALARY PAYSLIP
+                  Salary Payslip
                 </div>
                 <div
                   className="font-accent"
-                  style={{ fontSize: 20, fontWeight: 700, marginTop: 2 }}
+                  style={{ fontSize: 20, fontWeight: 600, color: '#ffffff', marginTop: 2 }}
                 >
                   {formatMonthLabel(entry.month)}
                 </div>
-                <div style={{ fontSize: 11.5, color: '#a1a1aa', marginTop: 3 }}>
-                  Slip ID: {entry.id} • Status: {entry.paymentStatus}
+                <div style={{ fontSize: 11.5, color: 'var(--ps-text-muted)', marginTop: 4 }}>
+                  {entry.id} · {entry.paymentStatus}
                 </div>
               </div>
             </div>
 
-            <div style={{ padding: '22px 26px', display: 'flex', flexDirection: 'column', gap: 18 }}>
-              {/* Employee Details */}
+            <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+              {/* Employee Metadata Grid (hairline-bounded, no box) */}
               <div
                 style={{
-                  backgroundColor: '#f8fafc',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: 8,
-                  padding: '14px 18px',
                   display: 'grid',
                   gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                  gap: '10px 24px',
+                  gap: '10px 28px',
+                  paddingBottom: 16,
+                  borderBottom: '1px solid var(--ps-hairline)',
                   fontSize: 12.5,
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                  <span style={{ color: '#64748b' }}>Employee Name</span>
-                  <strong style={{ color: '#0f172a' }}>{staff.name}</strong>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                  <span style={{ color: '#64748b' }}>Employee ID</span>
-                  <strong className="tabular-nums" style={{ color: '#0f172a' }}>
-                    {staff.id}
-                  </strong>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                  <span style={{ color: '#64748b' }}>Designation</span>
-                  <strong style={{ color: '#0f172a' }}>{staff.designation}</strong>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                  <span style={{ color: '#64748b' }}>Department</span>
-                  <strong style={{ color: '#0f172a' }}>{staff.department}</strong>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                  <span style={{ color: '#64748b' }}>Bank Account</span>
-                  <strong className="tabular-nums" style={{ color: '#0f172a' }}>
-                    {staff.bankAccount}
-                  </strong>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                  <span style={{ color: '#64748b' }}>PAN / UAN</span>
-                  <strong className="tabular-nums" style={{ color: '#0f172a' }}>
-                    {staff.pan} / {staff.uan}
-                  </strong>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                  <span style={{ color: '#64748b' }}>Work Location</span>
-                  <strong style={{ color: '#0f172a' }}>{staff.location}</strong>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                  <span style={{ color: '#64748b' }}>Paid On</span>
-                  <strong style={{ color: '#0f172a' }}>
-                    {entry.paidOn ? formatDate(entry.paidOn) : 'Scheduled'}
-                  </strong>
-                </div>
+                {[
+                  ['Employee name', staff.name],
+                  ['Employee ID', staff.id],
+                  ['Designation', staff.designation],
+                  ['Department', staff.department],
+                  ['Bank account', staff.bankAccount],
+                  ['PAN / UAN', `${staff.pan} / ${staff.uan}`],
+                  ['Work location', staff.location],
+                  ['Paid on', entry.paidOn ? formatDate(entry.paidOn) : 'Scheduled'],
+                ].map(([label, val]) => (
+                  <div
+                    key={label}
+                    style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}
+                  >
+                    <span style={{ color: 'var(--ps-text-muted)' }}>{label}</span>
+                    <strong className="tabular-nums" style={{ color: '#ffffff', fontWeight: 600 }}>
+                      {val}
+                    </strong>
+                  </div>
+                ))}
               </div>
 
-              {/* Attendance Strip */}
+              {/* Attendance Figures Strip */}
               <div
                 style={{
                   display: 'grid',
                   gridTemplateColumns: 'repeat(4, 1fr)',
-                  gap: 10,
-                  backgroundColor: '#f1f5f9',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: 8,
-                  padding: '10px 14px',
+                  gap: 12,
+                  paddingBottom: 16,
+                  borderBottom: '1px solid var(--ps-hairline)',
                 }}
               >
                 {[
-                  ['Working Days', entry.workingDays],
-                  ['Present & Holidays', entry.presentDays],
-                  ['Paid Leave', entry.paidLeaveDays],
-                  ['LOP Days', entry.lopDays],
+                  ['Working days', entry.workingDays],
+                  ['Present & holidays', entry.presentDays],
+                  ['Paid leave', entry.paidLeaveDays],
+                  ['LOP days', entry.lopDays],
                 ].map(([lbl, val]) => (
                   <div key={String(lbl)}>
-                    <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>
+                    <div style={{ fontSize: 11.5, color: 'var(--ps-text-muted)' }}>
                       {lbl}
                     </div>
                     <div
                       className="font-accent tabular-nums"
-                      style={{ fontSize: 16, fontWeight: 700, color: '#0f172a' }}
+                      style={{ fontSize: 17, fontWeight: 600, color: '#ffffff', marginTop: 2 }}
                     >
                       {val}
                     </div>
@@ -236,107 +216,101 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                 style={{
                   display: 'grid',
                   gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-                  gap: 14,
+                  gap: 28,
                 }}
               >
-                <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, overflow: 'hidden' }}>
+                <div>
                   <div
                     className="font-accent"
                     style={{
-                      backgroundColor: '#141414',
-                      color: '#bce13a',
-                      padding: '9px 14px',
+                      paddingBottom: 8,
+                      borderBottom: '1px solid var(--ps-border)',
                       fontSize: 12,
-                      fontWeight: 700,
+                      fontWeight: 600,
+                      color: 'var(--ps-accent)',
                       display: 'flex',
                       justifyContent: 'space-between',
                     }}
                   >
-                    <span>EARNINGS</span>
-                    <span>AMOUNT</span>
+                    <span>Earnings</span>
+                    <span>Amount</span>
                   </div>
-                  <div style={{ padding: '6px 14px' }}>
-                    {earnings.map((row) => (
-                      <div
-                        key={row.label}
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          padding: '7px 0',
-                          borderBottom: '1px solid #f1f5f9',
-                          fontSize: 12.5,
-                        }}
-                      >
-                        <span style={{ color: '#334155' }}>{row.label}</span>
-                        <strong className="tabular-nums" style={{ color: '#0f172a' }}>
-                          {formatINR(row.amount)}
-                        </strong>
-                      </div>
-                    ))}
-                  </div>
+                  {earnings.map((row) => (
+                    <div
+                      key={row.label}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        padding: '8px 0',
+                        borderBottom: '1px solid var(--ps-hairline)',
+                        fontSize: 12.5,
+                      }}
+                    >
+                      <span style={{ color: 'var(--ps-text-muted)' }}>{row.label}</span>
+                      <span className="tabular-nums" style={{ color: '#ffffff', fontWeight: 500 }}>
+                        {formatINR(row.amount)}
+                      </span>
+                    </div>
+                  ))}
                   <div
                     style={{
-                      backgroundColor: '#f8fafc',
-                      borderTop: '1px solid #e2e8f0',
-                      padding: '10px 14px',
+                      paddingTop: 10,
                       display: 'flex',
                       justifyContent: 'space-between',
                       fontSize: 13,
-                      fontWeight: 700,
+                      fontWeight: 600,
+                      color: '#ffffff',
                     }}
                   >
-                    <span>Gross Earnings</span>
+                    <span>Gross earnings</span>
                     <span className="tabular-nums">{formatINR(entry.grossEarnings)}</span>
                   </div>
                 </div>
 
-                <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, overflow: 'hidden' }}>
+                <div>
                   <div
                     className="font-accent"
                     style={{
-                      backgroundColor: '#141414',
-                      color: '#bce13a',
-                      padding: '9px 14px',
+                      paddingBottom: 8,
+                      borderBottom: '1px solid var(--ps-border)',
                       fontSize: 12,
-                      fontWeight: 700,
+                      fontWeight: 600,
+                      color: 'var(--ps-red)',
                       display: 'flex',
                       justifyContent: 'space-between',
                     }}
                   >
-                    <span>DEDUCTIONS</span>
-                    <span>AMOUNT</span>
+                    <span>Deductions</span>
+                    <span>Amount</span>
                   </div>
-                  <div style={{ padding: '6px 14px' }}>
-                    {deductions.map((row) => (
-                      <div
-                        key={row.label}
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          padding: '7px 0',
-                          borderBottom: '1px solid #f1f5f9',
-                          fontSize: 12.5,
-                        }}
-                      >
-                        <span style={{ color: '#334155' }}>{row.label}</span>
-                        <strong className="tabular-nums" style={{ color: '#0f172a' }}>
-                          {formatINR(row.amount)}
-                        </strong>
-                      </div>
-                    ))}
-                  </div>
+                  {deductions.map((row) => (
+                    <div
+                      key={row.label}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        padding: '8px 0',
+                        borderBottom: '1px solid var(--ps-hairline)',
+                        fontSize: 12.5,
+                      }}
+                    >
+                      <span style={{ color: 'var(--ps-text-muted)' }}>{row.label}</span>
+                      <span className="tabular-nums" style={{ color: '#ffffff', fontWeight: 500 }}>
+                        {formatINR(row.amount)}
+                      </span>
+                    </div>
+                  ))}
                   <div
                     style={{
-                      backgroundColor: '#f8fafc',
-                      borderTop: '1px solid #e2e8f0',
-                      padding: '10px 14px',
+                      paddingTop: 10,
                       display: 'flex',
                       justifyContent: 'space-between',
                       fontSize: 13,
-                      fontWeight: 700,
+                      fontWeight: 600,
+                      color: '#ffffff',
                     }}
                   >
-                    <span>Total Deductions</span>
+                    <span>Total deductions</span>
                     <span className="tabular-nums">
                       {formatINR(entry.totalDeductions)}
                     </span>
@@ -344,14 +318,12 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                 </div>
               </div>
 
-              {/* Net Pay Highlight */}
+              {/* Net Pay Summary Band */}
               <div
                 style={{
-                  backgroundColor: '#111111',
-                  color: '#ffffff',
-                  borderLeft: '6px solid #bce13a',
-                  borderRadius: 8,
-                  padding: '16px 20px',
+                  borderTop: '1px solid var(--ps-border)',
+                  borderBottom: '1px solid var(--ps-border)',
+                  padding: '16px 0',
                   display: 'flex',
                   flexWrap: 'wrap',
                   alignItems: 'center',
@@ -363,28 +335,27 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                   <div
                     className="font-accent"
                     style={{
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: '#a1a1aa',
-                      letterSpacing: '0.06em',
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color: 'var(--ps-text-muted)',
                     }}
                   >
-                    NET PAYABLE AMOUNT
+                    Net payable salary
                   </div>
-                  <div style={{ fontSize: 12.5, color: '#e4e4e7', marginTop: 4 }}>
+                  <div style={{ fontSize: 12.5, color: '#ffffff', marginTop: 4 }}>
                     {numberToIndianWords(entry.netPay)}
                   </div>
                   {entry.notes && (
-                    <div style={{ fontSize: 11.5, color: '#a1a1aa', marginTop: 4 }}>
-                      Note: {entry.notes}
+                    <div style={{ fontSize: 12, color: 'var(--ps-text-muted)', marginTop: 4 }}>
+                      {entry.notes}
                     </div>
                   )}
                 </div>
                 <div
-                  className="font-accent tabular-nums"
+                  className="font-accent tabular-nums payslip-print-accent"
                   style={{
-                    fontSize: 26,
-                    fontWeight: 700,
+                    fontSize: 28,
+                    fontWeight: 600,
                     color: '#bce13a',
                   }}
                 >
@@ -394,20 +365,18 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
               <div
                 style={{
-                  fontSize: 11,
-                  color: '#64748b',
+                  fontSize: 11.5,
+                  color: 'var(--ps-text-dim)',
                   display: 'flex',
                   justifyContent: 'space-between',
                   flexWrap: 'wrap',
                   gap: 8,
-                  borderTop: '1px solid #e2e8f0',
-                  paddingTop: 12,
                 }}
               >
                 <span>
-                  Computer-generated salary slip issued by Powershift Operations.
+                  Computer-generated salary slip issued by Powershift Private Limited
                 </span>
-                <span>Made for motor community • Powershift India</span>
+                <span>Made for motor community</span>
               </div>
             </div>
           </div>

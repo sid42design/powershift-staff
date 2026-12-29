@@ -6,7 +6,6 @@ import {
   FileText,
   RefreshCw,
   Search,
-  Wallet,
   X,
 } from 'lucide-react';
 import { ConfirmModal } from '../components/ConfirmModal';
@@ -16,6 +15,7 @@ import { useApp } from '../context/AppContext';
 import type { PayrollEntry } from '../types';
 import {
   exportToCSV,
+  formatDate,
   formatINR,
   formatMonthLabel,
   getTodayISO,
@@ -64,7 +64,6 @@ export const PayrollView: React.FC = () => {
         if (!isAdmin && p.staffId !== currentUser?.id) return false;
         if (isAdmin && p.month !== selectedMonth) return false;
         if (!isAdmin && selectedMonth && p.month !== selectedMonth) {
-          // For staff, allow selecting 'ALL' or a specific month
           return false;
         }
         if (statusFilter !== 'ALL' && p.paymentStatus !== statusFilter)
@@ -195,119 +194,95 @@ export const PayrollView: React.FC = () => {
     );
   };
 
-  // STAFF PAYSLIPS VIEW
+  // STAFF PAYSLIPS VIEW (Open hairline table, zero container boxes)
   if (!isAdmin) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-        <div className="page-header" style={{ marginBottom: 4 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+        <div className="page-header">
           <div>
-            <h1 className="page-title">My Salary Payslips</h1>
+            <h1 className="page-title">Payslips</h1>
             <p className="page-subtitle">
-              View monthly earnings &amp; deductions or download your official Powershift PDF payslip.
+              Review monthly earnings and deductions or download your official PDF payslips
             </p>
           </div>
         </div>
 
-        <div className="grid-3">
-          {staffAllSlips.map((entry) => (
-            <div
-              key={entry.id}
-              className="panel"
-              style={{
-                padding: '20px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 14,
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'flex-start',
-                  gap: 10,
-                }}
-              >
-                <div>
-                  <div
-                    className="font-accent"
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: 'var(--ps-accent)',
-                      letterSpacing: '0.07em',
-                    }}
+        <div className="table-wrap">
+          <table className="ps-table">
+            <thead>
+              <tr>
+                <th>Pay period</th>
+                <th>Days paid</th>
+                <th>Gross earnings</th>
+                <th>Deductions</th>
+                <th>Net pay</th>
+                <th>Status</th>
+                <th style={{ textAlign: 'right' }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {staffAllSlips.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={7}
+                    style={{ textAlign: 'center', padding: 36, color: 'var(--ps-text-muted)' }}
                   >
-                    {entry.id}
-                  </div>
-                  <div style={{ fontSize: 18, fontWeight: 700, color: '#fff', marginTop: 2 }}>
-                    {formatMonthLabel(entry.month)}
-                  </div>
-                </div>
-                <StatusBadge status={entry.paymentStatus} />
-              </div>
-
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 7,
-                  padding: '12px 0',
-                  borderTop: '1px solid var(--ps-border)',
-                  borderBottom: '1px solid var(--ps-border)',
-                  fontSize: 13,
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: 'var(--ps-text-muted)' }}>Gross Earnings</span>
-                  <strong className="tabular-nums" style={{ color: '#fff' }}>
-                    {formatINR(entry.grossEarnings)}
-                  </strong>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: 'var(--ps-text-muted)' }}>Total Deductions</span>
-                  <strong className="tabular-nums" style={{ color: 'var(--ps-red)' }}>
-                    -{formatINR(entry.totalDeductions)}
-                  </strong>
-                </div>
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    marginTop: 4,
-                    paddingTop: 6,
-                    borderTop: '1px dashed var(--ps-border)',
-                  }}
-                >
-                  <span style={{ fontWeight: 700, color: '#fff' }}>Net Pay</span>
-                  <strong
-                    className="font-accent tabular-nums"
-                    style={{ fontSize: 17, color: 'var(--ps-accent)' }}
-                  >
-                    {formatINR(entry.netPay)}
-                  </strong>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button
-                  className="btn btn-primary btn-sm"
-                  style={{ flex: 1 }}
-                  onClick={() => downloadPayslipPDF(entry, currentUser)}
-                >
-                  <Download size={14} />
-                  Download PDF
-                </button>
-                <button
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => setSlipTarget(entry)}
-                >
-                  <FileText size={14} />
-                  Slip
-                </button>
-              </div>
-            </div>
-          ))}
+                    No payslips have been issued yet
+                  </td>
+                </tr>
+              ) : (
+                staffAllSlips.map((entry) => (
+                  <tr key={entry.id}>
+                    <td>
+                      <div style={{ fontWeight: 600, color: '#fff' }}>
+                        {formatMonthLabel(entry.month)}
+                      </div>
+                      <div className="tabular-nums" style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                        {entry.id}
+                        {entry.paidOn ? ` · Paid ${formatDate(entry.paidOn)}` : ''}
+                      </div>
+                    </td>
+                    <td className="tabular-nums">
+                      {entry.presentDays + entry.paidLeaveDays} / {entry.workingDays}
+                    </td>
+                    <td className="font-accent tabular-nums" style={{ color: '#fff' }}>
+                      {formatINR(entry.grossEarnings)}
+                    </td>
+                    <td className="font-accent tabular-nums" style={{ color: 'var(--ps-red)' }}>
+                      −{formatINR(entry.totalDeductions)}
+                    </td>
+                    <td
+                      className="font-accent tabular-nums"
+                      style={{ fontWeight: 600, fontSize: 15, color: 'var(--ps-accent)' }}
+                    >
+                      {formatINR(entry.netPay)}
+                    </td>
+                    <td>
+                      <StatusBadge status={entry.paymentStatus} />
+                    </td>
+                    <td style={{ textAlign: 'right' }}>
+                      <div style={{ display: 'inline-flex', gap: 8 }}>
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => setSlipTarget(entry)}
+                        >
+                          <FileText size={13} strokeWidth={1.6} />
+                          View
+                        </button>
+                        <button
+                          className="btn btn-primary btn-sm"
+                          onClick={() => downloadPayslipPDF(entry, currentUser)}
+                        >
+                          <Download size={13} strokeWidth={1.6} />
+                          Download PDF
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
 
         <PayslipModal
@@ -319,14 +294,14 @@ export const PayrollView: React.FC = () => {
     );
   }
 
-  // ADMIN PAYROLL MANAGEMENT VIEW
+  // ADMIN PAYROLL VIEW
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <div className="page-header" style={{ marginBottom: 4 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+      <div className="page-header">
         <div>
-          <h1 className="page-title">Payroll &amp; Payslip Management</h1>
+          <h1 className="page-title">Payroll &amp; payslips</h1>
           <p className="page-subtitle">
-            Auto-calculate net pay from attendance &amp; salary structures, adjust bonuses or deductions, and generate PDF payslips.
+            Calculate net pay from attendance, adjust bonuses or deductions, and issue payslips
           </p>
         </div>
 
@@ -335,11 +310,11 @@ export const PayrollView: React.FC = () => {
             className="btn btn-secondary btn-sm"
             onClick={() => syncPayrollMonth(selectedMonth)}
           >
-            <RefreshCw size={14} />
-            Sync / Calculate Month
+            <RefreshCw size={14} strokeWidth={1.6} />
+            Recalculate
           </button>
-          <button className="btn btn-ghost btn-sm" onClick={handleExportCSV}>
-            <Download size={14} />
+          <button className="btn btn-secondary btn-sm" onClick={handleExportCSV}>
+            <Download size={14} strokeWidth={1.6} />
             Export CSV
           </button>
           {monthEntries.length > 0 && (
@@ -347,63 +322,52 @@ export const PayrollView: React.FC = () => {
               className="btn btn-primary btn-sm"
               onClick={() => setConfirmMarkPaid(true)}
             >
-              <CheckCircle2 size={14} />
-              Mark All Paid
+              <CheckCircle2 size={14} strokeWidth={1.6} />
+              Mark month paid
             </button>
           )}
         </div>
       </div>
 
-      {/* Payroll Totals */}
-      <div className="grid-4">
-        <div className="stat-card">
-          <div className="stat-card-label">
-            <span>Gross Payroll</span>
-            <Wallet size={15} color="var(--ps-accent)" />
-          </div>
-          <div className="stat-card-value tabular-nums">{formatINR(totals.gross)}</div>
-          <div className="stat-card-sub">{formatMonthLabel(selectedMonth)}</div>
+      {/* Hairline Payroll Totals Strip */}
+      <div className="metric-strip" style={{ borderTop: 'none', marginTop: -22 }}>
+        <div className="metric-cell">
+          <div className="metric-label">Gross payroll</div>
+          <div className="metric-value tabular-nums">{formatINR(totals.gross)}</div>
+          <div className="metric-sub">{formatMonthLabel(selectedMonth)}</div>
         </div>
-        <div className="stat-card">
-          <div className="stat-card-label">
-            <span>Total Deductions</span>
-            <Wallet size={15} color="var(--ps-red)" />
-          </div>
-          <div className="stat-card-value tabular-nums" style={{ color: 'var(--ps-red)' }}>
+        <div className="metric-cell">
+          <div className="metric-label">Total deductions</div>
+          <div className="metric-value tabular-nums" style={{ color: 'var(--ps-red)' }}>
             {formatINR(totals.deductions)}
           </div>
-          <div className="stat-card-sub">PF, TDS, PT, Custom &amp; LOP</div>
+          <div className="metric-sub">PF, TDS, PT, custom &amp; LOP</div>
         </div>
-        <div className="stat-card">
-          <div className="stat-card-label">
-            <span>Total Net Payable</span>
-            <Wallet size={15} color="var(--ps-green)" />
-          </div>
-          <div className="stat-card-value tabular-nums" style={{ color: 'var(--ps-accent)' }}>
+        <div className="metric-cell">
+          <div className="metric-label">Net payable</div>
+          <div className="metric-value tabular-nums" style={{ color: 'var(--ps-accent)' }}>
             {formatINR(totals.net)}
           </div>
-          <div className="stat-card-sub">{monthEntries.length} employee payslips</div>
+          <div className="metric-sub">{monthEntries.length} employee slips</div>
         </div>
-        <div className="stat-card">
-          <div className="stat-card-label">
-            <span>Disbursement Status</span>
-            <CheckCircle2 size={15} color="var(--ps-green)" />
-          </div>
-          <div className="stat-card-value tabular-nums">
+        <div className="metric-cell">
+          <div className="metric-label">Paid slips</div>
+          <div className="metric-value tabular-nums">
             {totals.paidCount} / {monthEntries.length}
           </div>
-          <div className="stat-card-sub">Slips marked as Paid</div>
+          <div className="metric-sub">Marked as paid</div>
         </div>
       </div>
 
-      {/* Filter Bar */}
-      <div className="filter-bar">
+      {/* Unboxed Filter Row */}
+      <div className="filter-row">
         <input
           className="input"
           type="month"
           value={selectedMonth}
           onChange={(e) => setSelectedMonth(e.target.value)}
           style={{ width: 'auto', minWidth: 165 }}
+          aria-label="Select payroll month"
         />
 
         <select
@@ -415,8 +379,9 @@ export const PayrollView: React.FC = () => {
             )
           }
           style={{ width: 'auto', minWidth: 150 }}
+          aria-label="Filter by payment status"
         >
-          <option value="ALL">All Statuses</option>
+          <option value="ALL">All statuses</option>
           <option value="Draft">Draft</option>
           <option value="Processed">Processed</option>
           <option value="Paid">Paid</option>
@@ -425,6 +390,7 @@ export const PayrollView: React.FC = () => {
         <div style={{ position: 'relative', flex: '1 1 200px', maxWidth: 280 }}>
           <Search
             size={15}
+            strokeWidth={1.6}
             style={{
               position: 'absolute',
               left: 11,
@@ -435,7 +401,7 @@ export const PayrollView: React.FC = () => {
           />
           <input
             className="input"
-            placeholder="Search employee..."
+            placeholder="Search employee"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{ paddingLeft: 34 }}
@@ -443,117 +409,114 @@ export const PayrollView: React.FC = () => {
         </div>
       </div>
 
-      {/* Payroll Table */}
-      <div className="panel" style={{ overflow: 'hidden' }}>
-        <div className="table-wrap">
-          <table className="ps-table">
-            <thead>
+      {/* Open Payroll Table */}
+      <div className="table-wrap">
+        <table className="ps-table">
+          <thead>
+            <tr>
+              <th>Employee</th>
+              <th>Days paid</th>
+              <th>Gross + OT/bonus</th>
+              <th>Deductions</th>
+              <th>Net pay</th>
+              <th>Status</th>
+              <th style={{ textAlign: 'right' }}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {monthEntries.length === 0 ? (
               <tr>
-                <th>Employee</th>
-                <th>Days (P / LOP)</th>
-                <th>Gross + Bonus/OT</th>
-                <th>Deductions</th>
-                <th>Net Pay</th>
-                <th>Status</th>
-                <th style={{ textAlign: 'right' }}>Payslip &amp; Edit</th>
+                <td
+                  colSpan={7}
+                  style={{ textAlign: 'center', padding: 38, color: 'var(--ps-text-muted)' }}
+                >
+                  No payroll entries for {formatMonthLabel(selectedMonth)}. Select{' '}
+                  <strong style={{ color: 'var(--ps-accent)' }}>Recalculate</strong>{' '}
+                  to generate this cycle from attendance and salary structures.
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {monthEntries.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={7}
-                    style={{ textAlign: 'center', padding: 38, color: 'var(--ps-text-muted)' }}
-                  >
-                    No payroll generated for {formatMonthLabel(selectedMonth)} yet. Click{' '}
-                    <strong style={{ color: 'var(--ps-accent)' }}>
-                      Sync / Calculate Month
-                    </strong>{' '}
-                    above to generate entries automatically.
-                  </td>
-                </tr>
-              ) : (
-                monthEntries.map((entry) => {
-                  const emp = staffMap.get(entry.staffId);
-                  return (
-                    <tr key={entry.id}>
-                      <td>
-                        <div style={{ fontWeight: 700, color: '#fff' }}>
-                          {emp?.name ?? entry.staffId}
+            ) : (
+              monthEntries.map((entry) => {
+                const emp = staffMap.get(entry.staffId);
+                return (
+                  <tr key={entry.id}>
+                    <td>
+                      <div style={{ fontWeight: 600, color: '#fff' }}>
+                        {emp?.name ?? entry.staffId}
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                        {entry.staffId} · {emp?.department}
+                      </div>
+                    </td>
+                    <td className="tabular-nums">
+                      <div>
+                        {entry.presentDays + entry.paidLeaveDays} / {entry.workingDays}
+                      </div>
+                      {entry.lopDays > 0 && (
+                        <div style={{ fontSize: 11.5, color: 'var(--ps-red)' }}>
+                          {entry.lopDays} LOP
                         </div>
-                        <div style={{ fontSize: 11.5, color: 'var(--ps-text-muted)' }}>
-                          {entry.staffId} • {emp?.department}
+                      )}
+                    </td>
+                    <td className="tabular-nums">
+                      <div style={{ fontWeight: 500, color: '#fff' }}>
+                        {formatINR(entry.grossEarnings)}
+                      </div>
+                      {(entry.bonus > 0 || entry.overtimePay > 0) && (
+                        <div style={{ fontSize: 11.5, color: 'var(--ps-green)' }}>
+                          +{formatINR(entry.bonus + entry.overtimePay)} OT/Bonus
                         </div>
-                      </td>
-                      <td className="tabular-nums">
-                        <div>
-                          {entry.presentDays + entry.paidLeaveDays} / {entry.workingDays} paid
-                        </div>
-                        {entry.lopDays > 0 && (
-                          <div style={{ fontSize: 11, color: 'var(--ps-red)' }}>
-                            {entry.lopDays} LOP day(s)
-                          </div>
-                        )}
-                      </td>
-                      <td className="tabular-nums">
-                        <div style={{ fontWeight: 600, color: '#fff' }}>
-                          {formatINR(entry.grossEarnings)}
-                        </div>
-                        {(entry.bonus > 0 || entry.overtimePay > 0) && (
-                          <div style={{ fontSize: 11, color: 'var(--ps-green)' }}>
-                            +{formatINR(entry.bonus + entry.overtimePay)} OT/Bonus
-                          </div>
-                        )}
-                      </td>
-                      <td className="tabular-nums" style={{ color: 'var(--ps-red)' }}>
-                        -{formatINR(entry.totalDeductions)}
-                      </td>
-                      <td
-                        className="font-accent tabular-nums"
-                        style={{ fontWeight: 700, fontSize: 15, color: 'var(--ps-accent)' }}
-                      >
-                        {formatINR(entry.netPay)}
-                      </td>
-                      <td>
-                        <StatusBadge status={entry.paymentStatus} />
-                      </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <div style={{ display: 'inline-flex', gap: 6 }}>
+                      )}
+                    </td>
+                    <td className="tabular-nums" style={{ color: 'var(--ps-red)' }}>
+                      −{formatINR(entry.totalDeductions)}
+                    </td>
+                    <td
+                      className="font-accent tabular-nums"
+                      style={{ fontWeight: 600, fontSize: 15, color: 'var(--ps-accent)' }}
+                    >
+                      {formatINR(entry.netPay)}
+                    </td>
+                    <td>
+                      <StatusBadge status={entry.paymentStatus} />
+                    </td>
+                    <td style={{ textAlign: 'right' }}>
+                      <div style={{ display: 'inline-flex', gap: 6 }}>
+                        <button
+                          className="btn-icon"
+                          onClick={() => openEditModal(entry)}
+                          title="Adjust payroll entry"
+                          aria-label="Adjust payroll entry"
+                        >
+                          <Edit2 size={14} strokeWidth={1.6} />
+                        </button>
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          style={{ padding: '6px 10px' }}
+                          onClick={() => setSlipTarget(entry)}
+                        >
+                          <FileText size={13} strokeWidth={1.6} />
+                          Slip
+                        </button>
+                        {emp && (
                           <button
-                            className="btn-icon"
-                            onClick={() => openEditModal(entry)}
-                            title="Adjust overtime, bonus, deductions, or status"
-                          >
-                            <Edit2 size={14} />
-                          </button>
-                          <button
-                            className="btn btn-secondary btn-sm"
+                            className="btn btn-primary btn-sm"
                             style={{ padding: '6px 10px' }}
-                            onClick={() => setSlipTarget(entry)}
+                            onClick={() => downloadPayslipPDF(entry, emp)}
+                            title="Download PDF payslip"
                           >
-                            <FileText size={13} />
-                            Slip
+                            <Download size={13} strokeWidth={1.6} />
+                            PDF
                           </button>
-                          {emp && (
-                            <button
-                              className="btn btn-primary btn-sm"
-                              style={{ padding: '6px 10px' }}
-                              onClick={() => downloadPayslipPDF(entry, emp)}
-                              title="Download PDF Payslip"
-                            >
-                              <Download size={13} />
-                              PDF
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
       </div>
 
       {/* Edit Payroll Adjustment Modal */}
@@ -562,18 +525,18 @@ export const PayrollView: React.FC = () => {
           <div className="modal-card">
             <div className="modal-header">
               <h3 className="modal-title">
-                Adjust Payroll — {staffMap.get(editTarget.staffId)?.name} (
+                Adjust payroll · {staffMap.get(editTarget.staffId)?.name} (
                 {formatMonthLabel(editTarget.month)})
               </h3>
-              <button className="btn-icon" onClick={() => setEditTarget(null)}>
-                <X size={16} />
+              <button className="btn-icon" onClick={() => setEditTarget(null)} aria-label="Close">
+                <X size={16} strokeWidth={1.6} />
               </button>
             </div>
             <form onSubmit={handleSavePayrollEdit}>
               <div className="modal-body">
                 <div className="grid-2">
                   <div className="field-group">
-                    <label className="field-label">Overtime Pay (₹)</label>
+                    <label className="field-label">Overtime pay (₹)</label>
                     <input
                       className="input tabular-nums"
                       type="number"
@@ -583,7 +546,7 @@ export const PayrollView: React.FC = () => {
                     />
                   </div>
                   <div className="field-group">
-                    <label className="field-label">Bonus / Incentive (₹)</label>
+                    <label className="field-label">Bonus / incentive (₹)</label>
                     <input
                       className="input tabular-nums"
                       type="number"
@@ -593,7 +556,7 @@ export const PayrollView: React.FC = () => {
                     />
                   </div>
                   <div className="field-group">
-                    <label className="field-label">Custom Deduction Label</label>
+                    <label className="field-label">Custom deduction label</label>
                     <input
                       className="input"
                       value={customLabel}
@@ -601,7 +564,7 @@ export const PayrollView: React.FC = () => {
                     />
                   </div>
                   <div className="field-group">
-                    <label className="field-label">Custom Deduction Amount (₹)</label>
+                    <label className="field-label">Custom deduction (₹)</label>
                     <input
                       className="input tabular-nums"
                       type="number"
@@ -611,7 +574,7 @@ export const PayrollView: React.FC = () => {
                     />
                   </div>
                   <div className="field-group">
-                    <label className="field-label">LOP Days Override</label>
+                    <label className="field-label">LOP days override</label>
                     <input
                       className="input tabular-nums"
                       type="number"
@@ -623,7 +586,7 @@ export const PayrollView: React.FC = () => {
                     />
                   </div>
                   <div className="field-group">
-                    <label className="field-label">Payment Status</label>
+                    <label className="field-label">Payment status</label>
                     <select
                       className="select"
                       value={payStatus}
@@ -641,7 +604,7 @@ export const PayrollView: React.FC = () => {
                 </div>
                 {payStatus === 'Paid' && (
                   <div className="field-group">
-                    <label className="field-label">Paid On Date</label>
+                    <label className="field-label">Paid on date</label>
                     <input
                       className="input"
                       type="date"
@@ -651,10 +614,10 @@ export const PayrollView: React.FC = () => {
                   </div>
                 )}
                 <div className="field-group">
-                  <label className="field-label">Payslip Remarks</label>
+                  <label className="field-label">Payslip note</label>
                   <input
                     className="input"
-                    placeholder="Optional note displayed on payslip..."
+                    placeholder="Add a note for the payslip"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                   />
@@ -669,7 +632,7 @@ export const PayrollView: React.FC = () => {
                   Cancel
                 </button>
                 <button type="submit" className="btn btn-primary btn-sm">
-                  Recalculate &amp; Save
+                  Save adjustment
                 </button>
               </div>
             </form>
@@ -685,11 +648,11 @@ export const PayrollView: React.FC = () => {
 
       <ConfirmModal
         open={confirmMarkPaid}
-        title="Finalize & Mark Month Paid?"
-        description={`Mark all ${monthEntries.length} payroll slips for ${formatMonthLabel(
+        title="Mark month paid?"
+        description={`Set all ${monthEntries.length} payroll slips for ${formatMonthLabel(
           selectedMonth
-        )} as Paid?`}
-        confirmLabel="Mark All Paid"
+        )} to Paid.`}
+        confirmLabel="Mark month paid"
         danger={false}
         onConfirm={() => {
           markMonthPaid(selectedMonth);

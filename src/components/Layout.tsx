@@ -53,35 +53,35 @@ export const Layout: React.FC<LayoutProps> = ({
   }> = [
     {
       id: 'overview',
-      label: isAdmin ? 'Command Center' : 'My Workspace',
-      icon: <LayoutDashboard size={17} />,
+      label: 'Overview',
+      icon: <LayoutDashboard size={16} strokeWidth={1.6} />,
     },
     {
       id: 'attendance',
-      label: isAdmin ? 'Attendance Logs' : 'My Attendance',
-      icon: <CalendarCheck2 size={17} />,
+      label: 'Attendance',
+      icon: <CalendarCheck2 size={16} strokeWidth={1.6} />,
     },
     {
       id: 'leave',
-      label: isAdmin ? 'Leave Requests' : 'Leave & Balances',
-      icon: <CalendarOff size={17} />,
+      label: 'Leave',
+      icon: <CalendarOff size={16} strokeWidth={1.6} />,
       badge: isAdmin && pendingLeavesCount > 0 ? pendingLeavesCount : undefined,
     },
     {
       id: 'holidays',
-      label: 'Holiday Calendar',
-      icon: <CalendarDays size={17} />,
+      label: 'Holidays',
+      icon: <CalendarDays size={16} strokeWidth={1.6} />,
     },
     {
       id: 'staff',
-      label: 'Team & Salaries',
-      icon: <Users size={17} />,
+      label: 'Team & pay',
+      icon: <Users size={16} strokeWidth={1.6} />,
       adminOnly: true,
     },
     {
       id: 'payroll',
-      label: isAdmin ? 'Payroll & Payslips' : 'My Payslips',
-      icon: <Wallet size={17} />,
+      label: isAdmin ? 'Payroll' : 'Payslips',
+      icon: <Wallet size={16} strokeWidth={1.6} />,
     },
   ];
 
@@ -94,15 +94,14 @@ export const Layout: React.FC<LayoutProps> = ({
 
   return (
     <div className="app-shell">
-      {/* Sticky Black Header */}
       <header className="top-header no-print">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
           <button
             className="btn-icon mobile-menu-btn"
             onClick={() => setSidebarOpen((v) => !v)}
             aria-label="Toggle navigation"
           >
-            {sidebarOpen ? <X size={18} /> : <Menu size={18} />}
+            {sidebarOpen ? <X size={18} strokeWidth={1.6} /> : <Menu size={18} strokeWidth={1.6} />}
           </button>
           <a
             href="#overview"
@@ -110,68 +109,60 @@ export const Layout: React.FC<LayoutProps> = ({
               e.preventDefault();
               handleNavClick('overview');
             }}
-            style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}
+            style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}
           >
             <PowershiftLogo height={20} variant="dark-ui" accentMark={true} />
             <span
-              className="badge header-portal-badge"
+              className="header-portal-role"
               style={{
-                backgroundColor: isAdmin ? 'var(--ps-accent)' : '#1c1c1c',
-                color: isAdmin ? '#000000' : 'var(--ps-text)',
-                borderColor: isAdmin ? 'transparent' : 'var(--ps-border-strong)',
+                color: isAdmin ? 'var(--ps-accent)' : 'var(--ps-text-muted)',
+                fontSize: 12,
+                fontWeight: 600,
+                paddingLeft: 12,
+                borderLeft: '1px solid var(--ps-hairline)',
               }}
             >
-              {isAdmin ? 'Admin Portal' : 'Staff Portal'}
+              {isAdmin ? 'Admin' : 'Staff'}
             </span>
           </a>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              padding: '4px 8px 4px 5px',
-              borderRadius: 8,
-              border: '1px solid var(--ps-border)',
-              backgroundColor: '#0e0e0e',
-            }}
-          >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexShrink: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div
               className="font-accent"
               style={{
-                width: 30,
-                height: 30,
+                width: 28,
+                height: 28,
                 borderRadius: 6,
-                backgroundColor: isAdmin ? 'var(--ps-accent)' : '#252525',
+                backgroundColor: isAdmin ? 'var(--ps-accent)' : '#1d1d1d',
                 color: isAdmin ? '#000000' : '#ffffff',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontWeight: 700,
-                fontSize: 12,
+                fontWeight: 600,
+                fontSize: 11.5,
               }}
             >
               {getInitials(currentUser.name)}
             </div>
-            <div className="header-user-meta" style={{ lineHeight: 1.2 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#ffffff' }}>
+            <div className="header-user-meta" style={{ lineHeight: 1.25 }}>
+              <div style={{ fontSize: 13, fontWeight: 600, color: '#ffffff' }}>
                 {currentUser.name}
               </div>
-              <div style={{ fontSize: 11, color: 'var(--ps-text-muted)' }}>
-                {currentUser.id} • {currentUser.department}
+              <div style={{ fontSize: 11.5, color: 'var(--ps-text-muted)' }}>
+                {currentUser.id} · {currentUser.department}
               </div>
             </div>
           </div>
 
           <button
-            className="btn btn-secondary btn-sm"
+            className="btn btn-ghost btn-sm"
             onClick={logout}
             title="Sign out"
             aria-label="Sign out"
           >
-            <LogOut size={14} />
+            <LogOut size={15} strokeWidth={1.6} />
             <span className="header-signout-label">Sign out</span>
           </button>
         </div>
@@ -188,15 +179,14 @@ export const Layout: React.FC<LayoutProps> = ({
         <aside className={`sidebar no-print ${sidebarOpen ? 'open' : ''}`}>
           <div>
             <div
-              className="font-accent"
               style={{
-                fontSize: 11,
-                fontWeight: 600,
+                fontSize: 11.5,
+                fontWeight: 500,
                 color: 'var(--ps-text-dim)',
                 padding: '0 12px 8px',
               }}
             >
-              Navigation
+              Workspace
             </div>
             <nav className="sidebar-nav">
               {visibleNav.map((item) => {
@@ -213,11 +203,11 @@ export const Layout: React.FC<LayoutProps> = ({
                     </span>
                     {item.badge !== undefined && (
                       <span
-                        className="badge tabular-nums"
+                        className="tabular-nums"
                         style={{
-                          backgroundColor: isActive ? '#000000' : 'var(--ps-accent)',
-                          color: isActive ? 'var(--ps-accent)' : '#000000',
-                          padding: '2px 7px',
+                          fontSize: 11.5,
+                          fontWeight: 600,
+                          color: isActive ? '#000000' : 'var(--ps-accent)',
                         }}
                       >
                         {item.badge}
@@ -231,36 +221,31 @@ export const Layout: React.FC<LayoutProps> = ({
 
           <div
             style={{
-              borderTop: '1px solid var(--ps-border)',
+              borderTop: '1px solid var(--ps-hairline)',
               paddingTop: 14,
+              paddingLeft: 8,
+              paddingRight: 8,
               display: 'flex',
               flexDirection: 'column',
-              gap: 10,
+              gap: 12,
             }}
           >
-            <div
-              style={{
-                backgroundColor: '#121212',
-                border: '1px solid var(--ps-border)',
-                borderRadius: 10,
-                padding: '12px',
-              }}
-            >
-              <div style={{ fontSize: 11.5, fontWeight: 700, color: '#ffffff' }}>
+            <div>
+              <div style={{ fontSize: 12.5, fontWeight: 600, color: '#ffffff' }}>
                 {currentUser.designation}
               </div>
-              <div style={{ fontSize: 11, color: 'var(--ps-text-muted)', marginTop: 3 }}>
+              <div style={{ fontSize: 12, color: 'var(--ps-text-muted)', marginTop: 2 }}>
                 {currentUser.location}
               </div>
             </div>
 
             <button
               className="btn btn-ghost btn-sm"
-              style={{ width: '100%', justifyContent: 'flex-start' }}
+              style={{ width: '100%', justifyContent: 'flex-start', paddingLeft: 4 }}
               onClick={() => setConfirmReset(true)}
             >
-              <RotateCcw size={14} />
-              Reset Sample Data
+              <RotateCcw size={14} strokeWidth={1.6} />
+              Restore sample data
             </button>
           </div>
         </aside>
@@ -270,9 +255,9 @@ export const Layout: React.FC<LayoutProps> = ({
 
       <ConfirmModal
         open={confirmReset}
-        title="Reset Sample Data?"
-        description="This will restore all demo staff profiles, attendance logs, leave requests, holidays, and payroll records back to the initial Powershift dataset."
-        confirmLabel="Restore Defaults"
+        title="Restore sample data?"
+        description="This resets all staff profiles, attendance logs, leave requests, holidays, and payroll records back to the initial Powershift dataset."
+        confirmLabel="Restore sample data"
         danger={true}
         onConfirm={() => {
           resetDemoData();
