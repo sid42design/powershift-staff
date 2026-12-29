@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   CalendarCheck2,
   CalendarDays,
@@ -35,23 +35,14 @@ export const Layout: React.FC<LayoutProps> = ({
   onTabChange,
   children,
 }) => {
-  const { currentUser, logout, leaveRequests, holidays, resetDemoData } = useApp();
+  const { currentUser, logout, leaveRequests, resetDemoData } = useApp();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
-  const [now, setNow] = useState(() => new Date());
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 15000);
-    return () => clearInterval(timer);
-  }, []);
 
   if (!currentUser) return null;
 
   const isAdmin = currentUser.role === 'admin';
   const pendingLeavesCount = leaveRequests.filter((r) => r.status === 'Pending').length;
-  const upcomingHoliday = holidays
-    .filter((h) => h.date >= '2026-12-29')
-    .sort((a, b) => a.date.localeCompare(b.date))[0];
 
   const navItems: Array<{
     id: NavTab;
@@ -96,18 +87,6 @@ export const Layout: React.FC<LayoutProps> = ({
 
   const visibleNav = navItems.filter((item) => !item.adminOnly || isAdmin);
 
-  const dateLabel = now.toLocaleDateString('en-IN', {
-    weekday: 'short',
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-  const timeLabel = now.toLocaleTimeString('en-IN', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  });
-
   const handleNavClick = (id: NavTab) => {
     onTabChange(id);
     setSidebarOpen(false);
@@ -115,22 +94,6 @@ export const Layout: React.FC<LayoutProps> = ({
 
   return (
     <div className="app-shell">
-      {/* Top Lime Marquee Strip matching powershift.in */}
-      <div className="top-ticker no-print">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-          <span>Powershift Ops</span>
-          <span style={{ opacity: 0.45 }}>|</span>
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {upcomingHoliday
-              ? `Next Holiday: ${upcomingHoliday.name} (${upcomingHoliday.date})`
-              : 'Made for motor community'}
-          </span>
-        </div>
-        <span className="tabular-nums ticker-time" style={{ flexShrink: 0 }}>
-          {dateLabel} • {timeLabel}
-        </span>
-      </div>
-
       {/* Sticky Black Header */}
       <header className="top-header no-print">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
