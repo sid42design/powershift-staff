@@ -15,6 +15,7 @@ export interface NavOptions {
   leaveTab?: 'requests' | 'balances';
   leaveStatus?: 'ALL' | LeaveStatus;
   attendanceEmployeeId?: string;
+  attendanceTab?: 'table' | 'calendar' | 'requests';
   payrollMonth?: string;
 }
 

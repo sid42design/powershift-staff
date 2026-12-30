@@ -1,4 +1,5 @@
 import type {
+  AttendanceCorrectionRequest,
   AttendanceRecord,
   Holiday,
   LeaveRequest,
@@ -561,6 +562,21 @@ export const INITIAL_LEAVE_REQUESTS: LeaveRequest[] = [
     appliedAt: '2026-12-22',
     reviewedBy: 'Aarav Kulkarni',
     adminNote: 'Year-end sale peak window — please reschedule to Jan.',
+  },
+];
+
+export const INITIAL_ATTENDANCE_CORRECTIONS: AttendanceCorrectionRequest[] = [
+  {
+    id: 'AC-101',
+    staffId: 'PS-004',
+    attendanceId: 'ATT-PS-004-2026-12-28',
+    date: '2026-12-28',
+    originalSessions: [{ checkIn: '09:30', checkOut: '18:30' }],
+    proposedSessions: [{ checkIn: '09:10', checkOut: '19:05' }],
+    proposedStatus: 'Present',
+    reason: 'Stayed late for carrier dispatch handover after terminal sign-off.',
+    status: 'Pending',
+    appliedAt: '2026-12-29',
   },
 ];
 

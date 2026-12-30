@@ -67,6 +67,23 @@ export interface AttendanceRecord {
   overriddenByAdmin?: boolean;
 }
 
+export type CorrectionStatus = 'Pending' | 'Approved' | 'Rejected';
+
+export interface AttendanceCorrectionRequest {
+  id: string;
+  staffId: string;
+  attendanceId?: string;
+  date: string;
+  originalSessions?: PunchSession[];
+  proposedSessions: PunchSession[];
+  proposedStatus?: AttendanceStatus;
+  reason: string;
+  status: CorrectionStatus;
+  appliedAt: string;
+  reviewedBy?: string;
+  adminNote?: string;
+}
+
 export interface LeaveRequest {
   id: string;
   staffId: string;

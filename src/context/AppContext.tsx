@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type {
+  AttendanceCorrectionRequest,
   AttendanceRecord,
   AttendanceStatus,
   Holiday,
@@ -7,6 +8,7 @@ import type {
   LeaveRequest,
   LeaveStatus,
   PayrollEntry,
+  PunchSession,
   Role,
   Session,
   StaffMember,
@@ -15,6 +17,7 @@ import {
   buildSeedPayroll,
   calculatePayrollRow,
   INITIAL_ATTENDANCE,
+  INITIAL_ATTENDANCE_CORRECTIONS,
   INITIAL_HOLIDAYS,
   INITIAL_LEAVE_REQUESTS,
   INITIAL_STAFF,
@@ -22,6 +25,7 @@ import {
 import {
   calcRecordWorkedMinutes,
   calculateLeaveDays,
+  diffMinutes,
   formatMinutesDuration,
   formatTime24,
   getCurrentTime24,
@@ -39,6 +43,7 @@ export interface ToastMessage {
 interface PersistedState {
   staff: StaffMember[];
   attendance: AttendanceRecord[];
+  attendanceCorrections: AttendanceCorrectionRequest[];
   leaveRequests: LeaveRequest[];
   holidays: Holiday[];
   payroll: PayrollEntry[];
@@ -51,9 +56,17 @@ function loadInitialState(): PersistedState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as PersistedState;
+      const parsed = JSON.parse(raw) as Partial<PersistedState>;
       if (parsed.staff?.length && parsed.holidays) {
-        return parsed;
+        return {
+          staff: parsed.staff,
+          attendance: parsed.attendance ?? INITIAL_ATTENDANCE,
+          attendanceCorrections:
+            parsed.attendanceCorrections ?? INITIAL_ATTENDANCE_CORRECTIONS,
+          leaveRequests: parsed.leaveRequests ?? INITIAL_LEAVE_REQUESTS,
+          holidays: parsed.holidays,
+          payroll: parsed.payroll ?? buildSeedPayroll(),
+        };
       }
     }
   } catch {
@@ -62,6 +75,7 @@ function loadInitialState(): PersistedState {
   return {
     staff: INITIAL_STAFF,
     attendance: INITIAL_ATTENDANCE,
+    attendanceCorrections: INITIAL_ATTENDANCE_CORRECTIONS,
     leaveRequests: INITIAL_LEAVE_REQUESTS,
     holidays: INITIAL_HOLIDAYS,
     payroll: buildSeedPayroll(),
@@ -83,6 +97,7 @@ interface AppContextValue {
   currentUser: StaffMember | null;
   staff: StaffMember[];
   attendance: AttendanceRecord[];
+  attendanceCorrections: AttendanceCorrectionRequest[];
   leaveRequests: LeaveRequest[];
   holidays: Holiday[];
   payroll: PayrollEntry[];
@@ -112,6 +127,22 @@ interface AppContextValue {
     notes?: string
   ) => void;
   deleteAttendance: (id: string) => void;
+
+  // Attendance Time-Edit Requests
+  requestAttendanceCorrection: (input: {
+    staffId: string;
+    attendanceId?: string;
+    date: string;
+    proposedSessions: PunchSession[];
+    proposedStatus?: AttendanceStatus;
+    reason: string;
+  }) => { ok: boolean; error?: string };
+  cancelAttendanceCorrection: (id: string) => void;
+  reviewAttendanceCorrection: (
+    id: string,
+    status: 'Approved' | 'Rejected',
+    adminNote?: string
+  ) => void;
 
   // Leave
   applyLeave: (input: {
@@ -502,6 +533,154 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     notify('info', 'Attendance entry deleted');
   };
 
+  const requestAttendanceCorrection = (input: {
+    staffId: string;
+    attendanceId?: string;
+    date: string;
+    proposedSessions: PunchSession[];
+    proposedStatus?: AttendanceStatus;
+    reason: string;
+  }): { ok: boolean; error?: string } => {
+    if (!input.date) {
+      return { ok: false, error: 'Select the attendance date' };
+    }
+    const cleanSessions = input.proposedSessions.filter((s) => Boolean(s.checkIn));
+    if (cleanSessions.length === 0) {
+      return { ok: false, error: 'Enter at least one login time' };
+    }
+    for (const s of cleanSessions) {
+      if (s.checkOut && diffMinutes(s.checkIn, s.checkOut) <= 0) {
+        return {
+          ok: false,
+          error: 'Logout time must be after login time',
+        };
+      }
+    }
+    if (!input.reason.trim()) {
+      return { ok: false, error: 'Enter a short reason for your admin' };
+    }
+
+    const existingRec = state.attendance.find(
+      (a) =>
+        a.id === input.attendanceId ||
+        (a.staffId === input.staffId && a.date === input.date)
+    );
+    const originalSessions = getRecordSessions(existingRec);
+    const totalProposedMins = cleanSessions.reduce(
+      (sum, s) => sum + diffMinutes(s.checkIn, s.checkOut),
+      0
+    );
+    const firstIn = cleanSessions[0].checkIn;
+    const allClosed = cleanSessions.every((s) => Boolean(s.checkOut));
+    const inferredStatus: AttendanceStatus =
+      input.proposedStatus ??
+      (allClosed && totalProposedMins > 0 && totalProposedMins < 300
+        ? 'Half Day'
+        : firstIn > '09:45'
+        ? 'Late'
+        : 'Present');
+
+    const newReq: AttendanceCorrectionRequest = {
+      id: `AC-${Math.floor(100 + Math.random() * 900)}`,
+      staffId: input.staffId,
+      attendanceId: existingRec?.id ?? input.attendanceId,
+      date: input.date,
+      originalSessions: originalSessions.length > 0 ? originalSessions : undefined,
+      proposedSessions: cleanSessions,
+      proposedStatus: inferredStatus,
+      reason: input.reason.trim(),
+      status: 'Pending',
+      appliedAt: getTodayISO(),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      attendanceCorrections: [newReq, ...prev.attendanceCorrections],
+    }));
+
+    notify(
+      'success',
+      'Time edit request submitted',
+      `${input.date} · Sent to admin for review`
+    );
+    return { ok: true };
+  };
+
+  const cancelAttendanceCorrection = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      attendanceCorrections: prev.attendanceCorrections.filter((c) => c.id !== id),
+    }));
+    notify('info', 'Time edit request withdrawn');
+  };
+
+  const reviewAttendanceCorrection = (
+    id: string,
+    status: 'Approved' | 'Rejected',
+    adminNote?: string
+  ) => {
+    setState((prev) => {
+      const req = prev.attendanceCorrections.find((c) => c.id === id);
+      if (!req) return prev;
+
+      const updatedCorrections = prev.attendanceCorrections.map((c) =>
+        c.id === id
+          ? {
+              ...c,
+              status,
+              reviewedBy: currentUser?.name ?? 'Admin',
+              adminNote: adminNote?.trim() || c.adminNote,
+            }
+          : c
+      );
+
+      if (status !== 'Approved') {
+        return { ...prev, attendanceCorrections: updatedCorrections };
+      }
+
+      const existingIdx = prev.attendance.findIndex(
+        (a) =>
+          a.id === req.attendanceId ||
+          (a.staffId === req.staffId && a.date === req.date)
+      );
+      const existingRec = existingIdx >= 0 ? prev.attendance[existingIdx] : undefined;
+      const nextSessions = req.proposedSessions.filter((s) => Boolean(s.checkIn));
+      const nextRecord: AttendanceRecord = {
+        id: existingRec?.id ?? `ATT-${req.staffId}-${req.date}`,
+        staffId: req.staffId,
+        date: req.date,
+        checkIn: nextSessions[0]?.checkIn,
+        checkOut:
+          nextSessions.length > 0
+            ? nextSessions[nextSessions.length - 1].checkOut
+            : undefined,
+        sessions: nextSessions,
+        status: req.proposedStatus ?? existingRec?.status ?? 'Present',
+        notes: existingRec?.notes || `Approved time edit (${req.id})`,
+        overriddenByAdmin: true,
+      };
+
+      const nextAttendance =
+        existingIdx >= 0
+          ? prev.attendance.map((a, idx) => (idx === existingIdx ? nextRecord : a))
+          : [...prev.attendance, nextRecord];
+
+      return {
+        ...prev,
+        attendance: nextAttendance,
+        attendanceCorrections: updatedCorrections,
+      };
+    });
+
+    notify(
+      status === 'Approved' ? 'success' : 'info',
+      status === 'Approved'
+        ? 'Time edit approved'
+        : 'Time edit declined',
+      `Request ${id}`
+    );
+  };
+
   const applyLeave = (input: {
     staffId: string;
     type: LeaveRequest['type'];
@@ -848,6 +1027,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...prev,
       staff: prev.staff.filter((s) => s.id !== id),
       attendance: prev.attendance.filter((a) => a.staffId !== id),
+      attendanceCorrections: prev.attendanceCorrections.filter((c) => c.staffId !== id),
       leaveRequests: prev.leaveRequests.filter((l) => l.staffId !== id),
       payroll: prev.payroll.filter((p) => p.staffId !== id),
     }));
@@ -942,6 +1122,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const fresh: PersistedState = {
       staff: INITIAL_STAFF,
       attendance: INITIAL_ATTENDANCE,
+      attendanceCorrections: INITIAL_ATTENDANCE_CORRECTIONS,
       leaveRequests: INITIAL_LEAVE_REQUESTS,
       holidays: INITIAL_HOLIDAYS,
       payroll: buildSeedPayroll(),
@@ -960,6 +1141,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setViewMode,
         staff: state.staff,
         attendance: state.attendance,
+        attendanceCorrections: state.attendanceCorrections,
         leaveRequests: state.leaveRequests,
         holidays: state.holidays,
         payroll: state.payroll,
@@ -973,6 +1155,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         upsertAttendance,
         bulkMarkAttendance,
         deleteAttendance,
+        requestAttendanceCorrection,
+        cancelAttendanceCorrection,
+        reviewAttendanceCorrection,
         applyLeave,
         cancelLeaveRequest,
         reviewLeaveRequest,

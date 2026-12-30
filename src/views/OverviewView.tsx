@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   Check,
   Download,
+  Edit2,
   Eye,
   EyeOff,
   LogIn,
@@ -12,10 +13,11 @@ import {
 } from 'lucide-react';
 import type { NavOptions } from '../App';
 import type { NavTab } from '../components/Layout';
+import { AttendanceEditRequestModal } from '../components/AttendanceEditRequestModal';
 import { PayslipModal } from '../components/PayslipModal';
 import { StatusBadge } from '../components/StatusBadge';
 import { useApp } from '../context/AppContext';
-import type { PayrollEntry } from '../types';
+import type { AttendanceRecord, PayrollEntry } from '../types';
 import {
   calcRecordDuration,
   calcRecordWorkedMinutes,
@@ -23,6 +25,7 @@ import {
   formatINR,
   formatMinutesDuration,
   formatMonthLabel,
+  formatSessionsSummary,
   getTodayISO,
   isRecordActive,
 } from '../utils/format';
@@ -40,17 +43,23 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
     isAdminView,
     staff,
     attendance,
+    attendanceCorrections,
     leaveRequests,
     holidays,
     payroll,
     clockIn,
     clockOut,
     reviewLeaveRequest,
+    reviewAttendanceCorrection,
   } = useApp();
 
   const [now, setNow] = useState(() => new Date());
   const [selectedSlip, setSelectedSlip] = useState<PayrollEntry | null>(null);
   const [showSalary, setShowSalary] = useState(false);
+  const [timeEditTarget, setTimeEditTarget] = useState<{
+    record: AttendanceRecord | null;
+    date: string;
+  } | null>(null);
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -92,12 +101,19 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
     .filter((p) => p.staffId === currentUser.id)
     .sort((a, b) => b.month.localeCompare(a.month))[0];
 
+  const myPendingCorrectionDates = new Set(
+    attendanceCorrections
+      .filter((r) => r.staffId === currentUser.id && r.status === 'Pending')
+      .map((r) => r.date)
+  );
+
   // Admin computations
   const activeStaff = staff.filter((s) => s.status === 'Active');
   const todayRecordsMap = new Map(
     attendance.filter((a) => a.date === todayISO).map((a) => [a.staffId, a])
   );
   const pendingLeaves = leaveRequests.filter((r) => r.status === 'Pending');
+  const pendingCorrections = attendanceCorrections.filter((r) => r.status === 'Pending');
   const monthPayroll = payroll.filter((p) => p.month === currentMonth);
   const monthNetTotal = monthPayroll.reduce((sum, p) => sum + p.netPay, 0);
   const monthPaidCount = monthPayroll.filter((p) => p.paymentStatus === 'Paid').length;
@@ -390,6 +406,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                     <th>Date</th>
                     <th>Hours worked</th>
                     <th>Status</th>
+                    <th style={{ textAlign: 'right' }} aria-label="Edit time" />
                   </tr>
                 </thead>
                 <tbody>
@@ -397,25 +414,59 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                     .slice()
                     .sort((a, b) => b.date.localeCompare(a.date))
                     .slice(0, 6)
-                    .map((rec) => (
-                      <tr key={rec.id}>
-                        <td
-                          className="tabular-nums"
-                          style={{ color: '#fff', fontWeight: 500, whiteSpace: 'nowrap' }}
-                        >
-                          {formatDate(rec.date)}
-                        </td>
-                        <td
-                          className="tabular-nums"
-                          style={{ color: '#fff', whiteSpace: 'nowrap' }}
-                        >
-                          {calcRecordDuration(rec)}
-                        </td>
-                        <td>
-                          <StatusBadge status={rec.status} />
-                        </td>
-                      </tr>
-                    ))}
+                    .map((rec) => {
+                      const hasPendingEdit = myPendingCorrectionDates.has(rec.date);
+                      return (
+                        <tr key={rec.id}>
+                          <td
+                            className="tabular-nums"
+                            style={{ color: '#fff', fontWeight: 500, whiteSpace: 'nowrap' }}
+                          >
+                            {formatDate(rec.date)}
+                          </td>
+                          <td
+                            className="tabular-nums"
+                            style={{ color: '#fff', whiteSpace: 'nowrap' }}
+                          >
+                            {calcRecordDuration(rec)}
+                          </td>
+                          <td>
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                              <StatusBadge status={rec.status} />
+                              {hasPendingEdit && (
+                                <span
+                                  title="Time-edit request pending"
+                                  style={{
+                                    width: 6,
+                                    height: 6,
+                                    borderRadius: '50%',
+                                    backgroundColor: 'var(--ps-accent)',
+                                  }}
+                                />
+                              )}
+                            </div>
+                          </td>
+                          <td style={{ textAlign: 'right' }}>
+                            <button
+                              type="button"
+                              className="btn-icon"
+                              onClick={() =>
+                                setTimeEditTarget({ record: rec, date: rec.date })
+                              }
+                              title={
+                                hasPendingEdit
+                                  ? 'Pending edit — submit another time edit'
+                                  : 'Request login/logout time edit'
+                              }
+                              aria-label={`Request time edit for ${formatDate(rec.date)}`}
+                              style={hasPendingEdit ? { color: 'var(--ps-accent)' } : undefined}
+                            >
+                              <Edit2 size={14} strokeWidth={1.5} />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                 </tbody>
               </table>
             </div>
@@ -426,19 +477,52 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                 .slice()
                 .sort((a, b) => b.date.localeCompare(a.date))
                 .slice(0, 5)
-                .map((rec) => (
-                  <div key={rec.id} className="mobile-row-item">
-                    <div className="mobile-row-top">
-                      <span className="tabular-nums" style={{ color: '#fff', fontWeight: 500 }}>
-                        {formatDate(rec.date)}
-                      </span>
-                      <StatusBadge status={rec.status} />
+                .map((rec) => {
+                  const hasPendingEdit = myPendingCorrectionDates.has(rec.date);
+                  return (
+                    <div key={rec.id} className="mobile-row-item">
+                      <div className="mobile-row-top">
+                        <span className="tabular-nums" style={{ color: '#fff', fontWeight: 500 }}>
+                          {formatDate(rec.date)}
+                        </span>
+                        <StatusBadge status={rec.status} />
+                      </div>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                        }}
+                      >
+                        <div className="tabular-nums" style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
+                          Hours worked: <span style={{ color: '#fff' }}>{calcRecordDuration(rec)}</span>
+                          {hasPendingEdit && (
+                            <span style={{ color: 'var(--ps-accent)', marginLeft: 8 }}>
+                              · Pending edit
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          className="btn-icon"
+                          onClick={() =>
+                            setTimeEditTarget({ record: rec, date: rec.date })
+                          }
+                          title={
+                            hasPendingEdit
+                              ? 'Pending edit — submit another time edit'
+                              : 'Request login/logout time edit'
+                          }
+                          aria-label={`Request time edit for ${formatDate(rec.date)}`}
+                          style={hasPendingEdit ? { color: 'var(--ps-accent)' } : undefined}
+                        >
+                          <Edit2 size={14} strokeWidth={1.5} />
+                        </button>
+                      </div>
                     </div>
-                    <div className="tabular-nums" style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
-                      Hours worked: <span style={{ color: '#fff' }}>{calcRecordDuration(rec)}</span>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
             </div>
           </section>
 
@@ -591,6 +675,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
           staff={currentUser}
           onClose={() => setSelectedSlip(null)}
         />
+
+        {timeEditTarget && (
+          <AttendanceEditRequestModal
+            initialRecord={timeEditTarget.record}
+            initialDate={timeEditTarget.date}
+            onClose={() => setTimeEditTarget(null)}
+          />
+        )}
       </>
     );
   }
@@ -877,77 +969,169 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
           </div>
         </section>
 
-        <section className="section-block split-col-secondary">
-          <div className="section-head">
-            <h2 className="section-title">Pending leave requests</h2>
-            <button
-              className="btn btn-ghost btn-sm"
-              onClick={() =>
-                onNavigate('leave', {
-                  leaveTab: 'requests',
-                  leaveStatus: pendingLeaves.length > 0 ? 'Pending' : 'ALL',
+        <div
+          className="split-col-secondary"
+          style={{ display: 'flex', flexDirection: 'column', gap: 32 }}
+        >
+          <section className="section-block">
+            <div className="section-head">
+              <h2 className="section-title">Pending time-edit requests</h2>
+              <button
+                className="btn btn-ghost btn-sm"
+                onClick={() => onNavigate('attendance', { attendanceTab: 'requests' })}
+              >
+                View all
+              </button>
+            </div>
+            <div className="hairline-list">
+              {pendingCorrections.length === 0 ? (
+                <div style={{ padding: '24px 0', fontSize: 13, color: 'var(--ps-text-muted)' }}>
+                  All time-edit requests reviewed
+                </div>
+              ) : (
+                pendingCorrections.map((req) => {
+                  const emp = staff.find((s) => s.id === req.staffId);
+                  const origSessions = req.originalSessions ?? [];
+                  const origSummary =
+                    origSessions.length > 0
+                      ? formatSessionsSummary({ sessions: origSessions })
+                      : 'No entry';
+                  const propSummary = formatSessionsSummary({
+                    sessions: req.proposedSessions,
+                  });
+                  const propMins = calcRecordWorkedMinutes({
+                    sessions: req.proposedSessions,
+                  });
+                  return (
+                    <div
+                      key={req.id}
+                      className="hairline-row"
+                      style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: 500, color: '#fff' }}>
+                          {emp?.name ?? req.staffId}{' '}
+                          <span style={{ fontWeight: 400, color: 'var(--ps-text-muted)' }}>
+                            · {formatDate(req.date)}
+                          </span>
+                        </div>
+                        <div
+                          className="tabular-nums"
+                          style={{ fontSize: 12.5, color: 'var(--ps-text-muted)', marginTop: 4 }}
+                        >
+                          <span>{origSummary}</span>
+                          <span style={{ margin: '0 6px' }}>→</span>
+                          <span style={{ color: '#fff', fontWeight: 500 }}>{propSummary}</span>
+                          {propMins > 0 && (
+                            <span style={{ marginLeft: 6 }}>
+                              ({formatMinutesDuration(propMins)})
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div style={{ fontSize: 13, color: 'var(--ps-text-muted)' }}>
+                        {req.reason}
+                      </div>
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          onClick={() =>
+                            reviewAttendanceCorrection(req.id, 'Approved', 'Approved')
+                          }
+                        >
+                          <Check size={14} strokeWidth={1.5} />
+                          Approve
+                        </button>
+                        <button
+                          className="btn btn-ghost btn-sm"
+                          style={{ color: 'var(--ps-red)' }}
+                          onClick={() =>
+                            reviewAttendanceCorrection(req.id, 'Rejected', 'Declined')
+                          }
+                        >
+                          <X size={14} strokeWidth={1.5} />
+                          Decline
+                        </button>
+                      </div>
+                    </div>
+                  );
                 })
-              }
-            >
-              View all
-            </button>
-          </div>
-          <div className="hairline-list">
-            {pendingLeaves.length === 0 ? (
-              <div style={{ padding: '24px 0', fontSize: 13, color: 'var(--ps-text-muted)' }}>
-                All requests reviewed
-              </div>
-            ) : (
-              pendingLeaves.map((req) => {
-                const emp = staff.find((s) => s.id === req.staffId);
-                return (
-                  <div
-                    key={req.id}
-                    className="hairline-row"
-                    style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
-                  >
-                    <div>
-                      <div style={{ fontWeight: 500, color: '#fff' }}>
-                        {emp?.name ?? req.staffId}{' '}
-                        <span style={{ fontWeight: 400, color: 'var(--ps-text-muted)' }}>
-                          · {req.type}
-                        </span>
+              )}
+            </div>
+          </section>
+
+          <section className="section-block">
+            <div className="section-head">
+              <h2 className="section-title">Pending leave requests</h2>
+              <button
+                className="btn btn-ghost btn-sm"
+                onClick={() =>
+                  onNavigate('leave', {
+                    leaveTab: 'requests',
+                    leaveStatus: pendingLeaves.length > 0 ? 'Pending' : 'ALL',
+                  })
+                }
+              >
+                View all
+              </button>
+            </div>
+            <div className="hairline-list">
+              {pendingLeaves.length === 0 ? (
+                <div style={{ padding: '24px 0', fontSize: 13, color: 'var(--ps-text-muted)' }}>
+                  All requests reviewed
+                </div>
+              ) : (
+                pendingLeaves.map((req) => {
+                  const emp = staff.find((s) => s.id === req.staffId);
+                  return (
+                    <div
+                      key={req.id}
+                      className="hairline-row"
+                      style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: 500, color: '#fff' }}>
+                          {emp?.name ?? req.staffId}{' '}
+                          <span style={{ fontWeight: 400, color: 'var(--ps-text-muted)' }}>
+                            · {req.type}
+                          </span>
+                        </div>
+                        <div
+                          className="tabular-nums"
+                          style={{ fontSize: 12.5, color: 'var(--ps-text-muted)', marginTop: 4 }}
+                        >
+                          {formatDate(req.startDate)}
+                          {req.endDate !== req.startDate ? ` – ${formatDate(req.endDate)}` : ''} ·{' '}
+                          {req.days} day{req.days === 1 ? '' : 's'}
+                        </div>
                       </div>
-                      <div
-                        className="tabular-nums"
-                        style={{ fontSize: 12.5, color: 'var(--ps-text-muted)', marginTop: 4 }}
-                      >
-                        {formatDate(req.startDate)}
-                        {req.endDate !== req.startDate ? ` – ${formatDate(req.endDate)}` : ''} ·{' '}
-                        {req.days} day{req.days === 1 ? '' : 's'}
+                      <div style={{ fontSize: 13, color: 'var(--ps-text-muted)' }}>
+                        {req.reason}
+                      </div>
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => reviewLeaveRequest(req.id, 'Approved', 'Approved')}
+                        >
+                          <Check size={14} strokeWidth={1.5} />
+                          Approve
+                        </button>
+                        <button
+                          className="btn btn-ghost btn-sm"
+                          style={{ color: 'var(--ps-red)' }}
+                          onClick={() => reviewLeaveRequest(req.id, 'Rejected', 'Declined')}
+                        >
+                          <X size={14} strokeWidth={1.5} />
+                          Decline
+                        </button>
                       </div>
                     </div>
-                    <div style={{ fontSize: 13, color: 'var(--ps-text-muted)' }}>
-                      {req.reason}
-                    </div>
-                    <div style={{ display: 'flex', gap: 8 }}>
-                      <button
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => reviewLeaveRequest(req.id, 'Approved', 'Approved')}
-                      >
-                        <Check size={14} strokeWidth={1.5} />
-                        Approve
-                      </button>
-                      <button
-                        className="btn btn-ghost btn-sm"
-                        style={{ color: 'var(--ps-red)' }}
-                        onClick={() => reviewLeaveRequest(req.id, 'Rejected', 'Declined')}
-                      >
-                        <X size={14} strokeWidth={1.5} />
-                        Decline
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </section>
+                  );
+                })
+              )}
+            </div>
+          </section>
+        </div>
       </div>
     </>
   );

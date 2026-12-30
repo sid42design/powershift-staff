@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
   Calendar,
+  Check,
+  Clock,
   Download,
   Edit2,
   List,
@@ -13,10 +15,17 @@ import {
   X,
 } from 'lucide-react';
 import type { NavContext } from '../App';
+import { AttendanceEditRequestModal } from '../components/AttendanceEditRequestModal';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { StatusBadge } from '../components/StatusBadge';
 import { useApp } from '../context/AppContext';
-import type { AttendanceRecord, AttendanceStatus, PunchSession } from '../types';
+import type {
+  AttendanceCorrectionRequest,
+  AttendanceRecord,
+  AttendanceStatus,
+  CorrectionStatus,
+  PunchSession,
+} from '../types';
 import {
   calcRecordDuration,
   calcRecordWorkedMinutes,
@@ -24,6 +33,7 @@ import {
   formatDate,
   formatMinutesDuration,
   formatMonthLabel,
+  formatSessionsSummary,
   getRecordSessions,
   getTodayISO,
   isRecordActive,
@@ -66,12 +76,15 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) =>
     isAdminView,
     staff,
     attendance,
+    attendanceCorrections,
     holidays,
     clockIn,
     clockOut,
     upsertAttendance,
     bulkMarkAttendance,
     deleteAttendance,
+    cancelAttendanceCorrection,
+    reviewAttendanceCorrection,
   } = useApp();
 
   const isAdmin = isAdminView;
@@ -82,8 +95,17 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) =>
     isAdmin ? navContext?.attendanceEmployeeId ?? 'ALL' : currentUser?.id ?? 'ALL'
   );
   const [statusFilter, setStatusFilter] = useState<'ALL' | AttendanceStatus>('ALL');
+  const [reqStatusFilter, setReqStatusFilter] = useState<'ALL' | CorrectionStatus>('ALL');
   const [search, setSearch] = useState('');
-  const [viewMode, setViewMode] = useState<'table' | 'calendar'>('table');
+  const [viewMode, setViewMode] = useState<'table' | 'calendar' | 'requests'>(
+    navContext?.attendanceTab ?? 'table'
+  );
+
+  // Employee Request Login/Logout Edit Modal
+  const [requestModalTarget, setRequestModalTarget] = useState<{
+    record?: AttendanceRecord | null;
+    date?: string;
+  } | null>(null);
 
   // Edit / Add Attendance Modal (Admin, 24hr time inputs)
   const [editOpen, setEditOpen] = useState(false);
@@ -139,6 +161,51 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) =>
     currentUser,
     staffMap,
   ]);
+
+  const scopedCorrections = useMemo(() => {
+    const scopedStaffId = isAdmin ? employeeFilter : currentUser?.id ?? '';
+    return attendanceCorrections
+      .filter((c) => {
+        if (!isAdmin && c.staffId !== currentUser?.id) return false;
+        if (isAdmin && scopedStaffId !== 'ALL' && c.staffId !== scopedStaffId) return false;
+        if (reqStatusFilter !== 'ALL' && c.status !== reqStatusFilter) return false;
+        if (search.trim()) {
+          const emp = staffMap.get(c.staffId);
+          const hay = `${emp?.name ?? ''} ${emp?.id ?? ''} ${c.reason} ${c.date} ${c.id}`.toLowerCase();
+          if (!hay.includes(search.toLowerCase())) return false;
+        }
+        return true;
+      })
+      .sort((a, b) =>
+        b.appliedAt !== a.appliedAt
+          ? b.appliedAt.localeCompare(a.appliedAt)
+          : b.date.localeCompare(a.date)
+      );
+  }, [
+    attendanceCorrections,
+    isAdmin,
+    employeeFilter,
+    currentUser,
+    reqStatusFilter,
+    search,
+    staffMap,
+  ]);
+
+  const pendingCorrectionsCount = useMemo(() => {
+    return attendanceCorrections.filter(
+      (c) => c.status === 'Pending' && (isAdmin || c.staffId === currentUser?.id)
+    ).length;
+  }, [attendanceCorrections, isAdmin, currentUser]);
+
+  const pendingByStaffDate = useMemo(() => {
+    const map = new Map<string, AttendanceCorrectionRequest>();
+    for (const c of attendanceCorrections) {
+      if (c.status === 'Pending') {
+        map.set(`${c.staffId}::${c.date}`, c);
+      }
+    }
+    return map;
+  }, [attendanceCorrections]);
 
   const summary = useMemo(() => {
     const counts: Record<AttendanceStatus, number> = {
@@ -290,6 +357,20 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) =>
                 {myTodayRecord ? 'Clock in again' : 'Clock in'}
               </button>
             ))}
+          {!isAdmin && currentUser && (
+            <button
+              className="btn btn-secondary btn-sm"
+              onClick={() =>
+                setRequestModalTarget({
+                  record: myTodayRecord ?? null,
+                  date: todayISO,
+                })
+              }
+            >
+              <Clock size={14} strokeWidth={1.5} />
+              Request time edit
+            </button>
+          )}
           <button className="btn btn-secondary btn-sm" onClick={handleExportCSV}>
             <Download size={14} strokeWidth={1.5} />
             Export CSV
@@ -313,46 +394,48 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) =>
       </div>
 
       {/* Summary Band */}
-      <section className="section-band" aria-label="Attendance status summary" style={{ paddingTop: 16, paddingBottom: 16 }}>
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            gap: '8px 24px',
-          }}
-        >
-          {ALL_STATUSES.map((st) => {
-            const isSelected = statusFilter === st;
-            return (
-              <button
-                key={st}
-                type="button"
-                className={`status-filter-pill ${isSelected ? 'active' : ''}`}
-                onClick={() => setStatusFilter((prev) => (prev === st ? 'ALL' : st))}
-              >
-                <span
-                  style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: '50%',
-                    backgroundColor: STATUS_DOT[st],
-                  }}
-                />
-                <span style={{ color: isSelected ? '#ffffff' : 'var(--ps-text-muted)' }}>
-                  {st}
-                </span>
-                <span
-                  className="font-accent tabular-nums"
-                  style={{ fontWeight: 500, color: '#ffffff' }}
+      {viewMode !== 'requests' && (
+        <section className="section-band" aria-label="Attendance status summary" style={{ paddingTop: 16, paddingBottom: 16 }}>
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: '8px 24px',
+            }}
+          >
+            {ALL_STATUSES.map((st) => {
+              const isSelected = statusFilter === st;
+              return (
+                <button
+                  key={st}
+                  type="button"
+                  className={`status-filter-pill ${isSelected ? 'active' : ''}`}
+                  onClick={() => setStatusFilter((prev) => (prev === st ? 'ALL' : st))}
                 >
-                  {summary[st]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+                  <span
+                    style={{
+                      width: 6,
+                      height: 6,
+                      borderRadius: '50%',
+                      backgroundColor: STATUS_DOT[st],
+                    }}
+                  />
+                  <span style={{ color: isSelected ? '#ffffff' : 'var(--ps-text-muted)' }}>
+                    {st}
+                  </span>
+                  <span
+                    className="font-accent tabular-nums"
+                    style={{ fontWeight: 500, color: '#ffffff' }}
+                  >
+                    {summary[st]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Filter Row */}
       <div className="filter-row">
@@ -382,19 +465,33 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) =>
           </select>
         )}
 
-        <select
-          className="select filter-control"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as 'ALL' | AttendanceStatus)}
-          aria-label="Filter by status"
-        >
-          <option value="ALL">All statuses</option>
-          {ALL_STATUSES.map((st) => (
-            <option key={st} value={st}>
-              {st}
-            </option>
-          ))}
-        </select>
+        {viewMode === 'requests' ? (
+          <select
+            className="select filter-control"
+            value={reqStatusFilter}
+            onChange={(e) => setReqStatusFilter(e.target.value as 'ALL' | CorrectionStatus)}
+            aria-label="Filter time-edit requests by status"
+          >
+            <option value="ALL">All statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="Approved">Approved</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+        ) : (
+          <select
+            className="select filter-control"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'ALL' | AttendanceStatus)}
+            aria-label="Filter by status"
+          >
+            <option value="ALL">All statuses</option>
+            {ALL_STATUSES.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        )}
 
         <div className="filter-search">
           <Search
@@ -434,6 +531,34 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) =>
             <Calendar size={14} strokeWidth={1.5} />
             Calendar
           </button>
+          <button
+            className={`tab-btn ${viewMode === 'requests' ? 'active' : ''}`}
+            style={{ flex: 1 }}
+            onClick={() => setViewMode('requests')}
+          >
+            <Clock size={14} strokeWidth={1.5} />
+            Requests
+            {pendingCorrectionsCount > 0 && (
+              <span
+                className="tabular-nums"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  minWidth: 18,
+                  height: 18,
+                  padding: '0 5px',
+                  borderRadius: 999,
+                  fontSize: 11,
+                  fontWeight: 600,
+                  backgroundColor: 'var(--ps-accent)',
+                  color: '#000',
+                }}
+              >
+                {pendingCorrectionsCount}
+              </span>
+            )}
+          </button>
         </div>
       </div>
 
@@ -449,14 +574,14 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) =>
                   <th>Hours worked</th>
                   <th>Status</th>
                   <th>Notes</th>
-                  {isAdmin && <th style={{ textAlign: 'right' }}>Actions</th>}
+                  <th style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {visibleRecords.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={isAdmin ? 6 : 4}
+                      colSpan={isAdmin ? 6 : 5}
                       style={{ textAlign: 'center', padding: 36, color: 'var(--ps-text-muted)' }}
                     >
                       No matching attendance logs
@@ -465,6 +590,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) =>
                 ) : (
                   visibleRecords.map((rec) => {
                     const emp = staffMap.get(rec.staffId);
+                    const hasPendingEdit = pendingByStaffDate.has(`${rec.staffId}::${rec.date}`);
                     return (
                       <tr key={rec.id}>
                         <td className="tabular-nums" style={{ fontWeight: 500, color: '#fff', whiteSpace: 'nowrap' }}>
@@ -484,7 +610,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) =>
                           {calcRecordDuration(rec)}
                         </td>
                         <td>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                             <StatusBadge status={rec.status} />
                             {rec.overriddenByAdmin && (
                               <span
@@ -494,13 +620,21 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) =>
                                 Edited
                               </span>
                             )}
+                            {hasPendingEdit && (
+                              <span
+                                title="Time-edit request pending admin review"
+                                style={{ fontSize: 12, color: 'var(--ps-accent)' }}
+                              >
+                                Pending edit
+                              </span>
+                            )}
                           </div>
                         </td>
                         <td style={{ color: 'var(--ps-text-muted)', fontSize: 12.5 }}>
                           {rec.notes || '—'}
                         </td>
-                        {isAdmin && (
-                          <td style={{ textAlign: 'right' }}>
+                        <td style={{ textAlign: 'right' }}>
+                          {isAdmin ? (
                             <div style={{ display: 'inline-flex', gap: 4 }}>
                               <button
                                 className="btn-icon"
@@ -519,8 +653,22 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) =>
                                 <Trash2 size={14} strokeWidth={1.5} />
                               </button>
                             </div>
-                          </td>
-                        )}
+                          ) : (
+                            <button
+                              className="btn btn-secondary btn-sm"
+                              onClick={() =>
+                                setRequestModalTarget({
+                                  record: rec,
+                                  date: rec.date,
+                                })
+                              }
+                              title="Request login/logout time edit"
+                            >
+                              <Edit2 size={13} strokeWidth={1.5} />
+                              {hasPendingEdit ? 'Edit pending' : 'Edit time'}
+                            </button>
+                          )}
+                        </td>
                       </tr>
                     );
                   })
@@ -539,6 +687,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) =>
               visibleRecords.map((rec) => {
                 const emp = staffMap.get(rec.staffId);
                 const dur = calcRecordDuration(rec);
+                const hasPendingEdit = pendingByStaffDate.has(`${rec.staffId}::${rec.date}`);
                 return (
                   <div key={rec.id} className="mobile-row-item">
                     <div className="mobile-row-top">
@@ -557,37 +706,58 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) =>
                       Hours worked: <span style={{ color: '#fff', fontWeight: 500 }}>{dur}</span>
                     </div>
 
+                    {hasPendingEdit && (
+                      <div style={{ fontSize: 12, color: 'var(--ps-accent)' }}>
+                        Pending time edit
+                      </div>
+                    )}
+
                     {rec.notes && (
                       <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
                         {rec.notes}
                       </div>
                     )}
 
-                    {isAdmin && (
-                      <div className="mobile-row-actions">
+                    <div className="mobile-row-actions">
+                      {isAdmin ? (
+                        <>
+                          <button
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => openEditModal(rec)}
+                          >
+                            <Edit2 size={14} strokeWidth={1.5} />
+                            Edit
+                          </button>
+                          <button
+                            className="btn btn-danger btn-sm"
+                            onClick={() => setDeleteTarget(rec)}
+                          >
+                            <Trash2 size={14} strokeWidth={1.5} />
+                            Delete
+                          </button>
+                        </>
+                      ) : (
                         <button
                           className="btn btn-secondary btn-sm"
-                          onClick={() => openEditModal(rec)}
+                          onClick={() =>
+                            setRequestModalTarget({
+                              record: rec,
+                              date: rec.date,
+                            })
+                          }
                         >
                           <Edit2 size={14} strokeWidth={1.5} />
-                          Edit
+                          {hasPendingEdit ? 'Edit pending' : 'Edit time'}
                         </button>
-                        <button
-                          className="btn btn-danger btn-sm"
-                          onClick={() => setDeleteTarget(rec)}
-                        >
-                          <Trash2 size={14} strokeWidth={1.5} />
-                          Delete
-                        </button>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 );
               })
             )}
           </div>
         </>
-      ) : (
+      ) : viewMode === 'calendar' ? (
         <div>
           <div
             style={{
@@ -657,6 +827,10 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) =>
               const hol = holidayMap.get(dateStr);
               const dayNum = Number(dateStr.slice(-2));
               const activeStatus = rec?.status ?? (hol ? 'Holiday' : undefined);
+              const canClickCell = isAdmin || dateStr <= todayISO;
+              const hasPendingCellEdit = pendingByStaffDate.has(
+                `${calendarTargetStaffId}::${dateStr}`
+              );
               return (
                 <div
                   key={dateStr}
@@ -664,19 +838,25 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) =>
                     dateStr === todayISO ? 'today' : ''
                   }`}
                   onClick={() => {
-                    if (!isAdmin) return;
-                    if (rec) openEditModal(rec);
-                    else {
-                      setEditingRec(null);
-                      setFormStaffId(calendarTargetStaffId);
-                      setFormDate(dateStr);
-                      setFormStatus(hol ? 'Holiday' : 'Present');
-                      setFormSessions([{ checkIn: '09:30', checkOut: '18:30' }]);
-                      setFormNotes(hol?.name ?? '');
-                      setEditOpen(true);
+                    if (isAdmin) {
+                      if (rec) openEditModal(rec);
+                      else {
+                        setEditingRec(null);
+                        setFormStaffId(calendarTargetStaffId);
+                        setFormDate(dateStr);
+                        setFormStatus(hol ? 'Holiday' : 'Present');
+                        setFormSessions([{ checkIn: '09:30', checkOut: '18:30' }]);
+                        setFormNotes(hol?.name ?? '');
+                        setEditOpen(true);
+                      }
+                    } else if (dateStr <= todayISO) {
+                      setRequestModalTarget({
+                        record: rec ?? null,
+                        date: dateStr,
+                      });
                     }
                   }}
-                  style={{ cursor: isAdmin ? 'pointer' : 'default' }}
+                  style={{ cursor: canClickCell ? 'pointer' : 'default' }}
                 >
                   <div
                     style={{
@@ -700,6 +880,17 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) =>
                     >
                       {dayNum}
                     </span>
+                    {hasPendingCellEdit && (
+                      <span
+                        title="Time edit requested"
+                        style={{
+                          width: 6,
+                          height: 6,
+                          borderRadius: '50%',
+                          backgroundColor: 'var(--ps-accent)',
+                        }}
+                      />
+                    )}
                   </div>
                   {activeStatus && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -729,6 +920,313 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) =>
             })}
           </div>
         </div>
+      ) : (
+        (() => {
+          const visibleCorrections = scopedCorrections.filter(
+            (req) => reqStatusFilter === 'ALL' || req.status === reqStatusFilter
+          );
+          const reqBadgeColor = (status: CorrectionStatus) =>
+            status === 'Approved'
+              ? '#4ade80'
+              : status === 'Rejected'
+              ? '#f87171'
+              : 'var(--ps-accent)';
+
+          return (
+            <>
+              <div className="table-wrap desktop-table-only">
+                <table className="ps-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      {isAdmin && <th>Employee</th>}
+                      <th>Current (24h)</th>
+                      <th>Requested (24h)</th>
+                      <th>Reason</th>
+                      <th>Status</th>
+                      <th style={{ textAlign: 'right' }}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleCorrections.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={isAdmin ? 7 : 6}
+                          style={{
+                            textAlign: 'center',
+                            padding: 36,
+                            color: 'var(--ps-text-muted)',
+                          }}
+                        >
+                          No matching time-edit requests
+                        </td>
+                      </tr>
+                    ) : (
+                      visibleCorrections.map((req) => {
+                        const emp = staffMap.get(req.staffId);
+                        const origSessions = req.originalSessions ?? [];
+                        const origSummary =
+                          origSessions.length > 0
+                            ? formatSessionsSummary({ sessions: origSessions })
+                            : 'No entry';
+                        const origMins = calcRecordWorkedMinutes({
+                          sessions: origSessions,
+                        });
+                        const propSummary = formatSessionsSummary({
+                          sessions: req.proposedSessions,
+                        });
+                        const propMins = calcRecordWorkedMinutes({
+                          sessions: req.proposedSessions,
+                        });
+                        const canApprove = isAdmin && req.status === 'Pending';
+                        const canWithdraw =
+                          !isAdmin &&
+                          req.status === 'Pending' &&
+                          req.staffId === currentUser?.id;
+
+                        return (
+                          <tr key={req.id}>
+                            <td
+                              className="tabular-nums"
+                              style={{ fontWeight: 500, color: '#fff', whiteSpace: 'nowrap' }}
+                            >
+                              {formatDate(req.date)}
+                            </td>
+                            {isAdmin && (
+                              <td>
+                                <div style={{ fontWeight: 500, color: '#fff' }}>
+                                  {emp?.name ?? req.staffId}
+                                </div>
+                                <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                                  {req.staffId} · {emp?.department}
+                                </div>
+                              </td>
+                            )}
+                            <td className="tabular-nums">
+                              <div style={{ color: 'var(--ps-text-muted)', fontSize: 12.5 }}>
+                                {origSummary}
+                              </div>
+                              {origMins > 0 && (
+                                <div style={{ fontSize: 11.5, color: 'var(--ps-text-dim)' }}>
+                                  {formatMinutesDuration(origMins)}
+                                </div>
+                              )}
+                            </td>
+                            <td className="tabular-nums">
+                              <div style={{ color: '#fff', fontWeight: 500, fontSize: 12.5 }}>
+                                {propSummary}
+                              </div>
+                              <div style={{ fontSize: 11.5, color: 'var(--ps-text-muted)' }}>
+                                {propMins > 0 ? formatMinutesDuration(propMins) : 'Open punch'}
+                                {req.proposedStatus ? ` · ${req.proposedStatus}` : ''}
+                              </div>
+                            </td>
+                            <td style={{ color: 'var(--ps-text-muted)', fontSize: 12.5, maxWidth: 260 }}>
+                              <div>{req.reason}</div>
+                              {req.adminNote && (
+                                <div style={{ fontSize: 11.5, color: 'var(--ps-text-dim)', marginTop: 2 }}>
+                                  Note: {req.adminNote}
+                                </div>
+                              )}
+                            </td>
+                            <td>
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 6,
+                                  fontSize: 12.5,
+                                  fontWeight: 500,
+                                  color: reqBadgeColor(req.status),
+                                }}
+                              >
+                                <span
+                                  style={{
+                                    width: 6,
+                                    height: 6,
+                                    borderRadius: '50%',
+                                    backgroundColor: reqBadgeColor(req.status),
+                                  }}
+                                />
+                                {req.status}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'right' }}>
+                              {canApprove ? (
+                                <div style={{ display: 'inline-flex', gap: 6 }}>
+                                  <button
+                                    className="btn btn-primary btn-sm"
+                                    onClick={() => reviewAttendanceCorrection(req.id, 'Approved')}
+                                    title="Approve and apply requested times"
+                                  >
+                                    <Check size={13} strokeWidth={1.75} />
+                                    Approve
+                                  </button>
+                                  <button
+                                    className="btn btn-danger btn-sm"
+                                    onClick={() => reviewAttendanceCorrection(req.id, 'Rejected')}
+                                    title="Decline request"
+                                  >
+                                    <X size={13} strokeWidth={1.75} />
+                                    Decline
+                                  </button>
+                                </div>
+                              ) : canWithdraw ? (
+                                <button
+                                  className="btn btn-secondary btn-sm"
+                                  onClick={() => cancelAttendanceCorrection(req.id)}
+                                >
+                                  Withdraw
+                                </button>
+                              ) : (
+                                <span
+                                  style={{ fontSize: 12, color: 'var(--ps-text-dim)' }}
+                                >
+                                  {req.reviewedBy
+                                    ? staffMap.get(req.reviewedBy)?.name ?? req.reviewedBy
+                                    : '—'}
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="mobile-row-list">
+                {visibleCorrections.length === 0 ? (
+                  <div
+                    style={{
+                      padding: '28px 0',
+                      textAlign: 'center',
+                      color: 'var(--ps-text-muted)',
+                    }}
+                  >
+                    No matching time-edit requests
+                  </div>
+                ) : (
+                  visibleCorrections.map((req) => {
+                    const emp = staffMap.get(req.staffId);
+                    const origSessions = req.originalSessions ?? [];
+                    const origSummary =
+                      origSessions.length > 0
+                        ? formatSessionsSummary({ sessions: origSessions })
+                        : 'No entry';
+                    const propSummary = formatSessionsSummary({
+                      sessions: req.proposedSessions,
+                    });
+                    const propMins = calcRecordWorkedMinutes({
+                      sessions: req.proposedSessions,
+                    });
+                    const canApprove = isAdmin && req.status === 'Pending';
+                    const canWithdraw =
+                      !isAdmin &&
+                      req.status === 'Pending' &&
+                      req.staffId === currentUser?.id;
+
+                    return (
+                      <div key={req.id} className="mobile-row-item">
+                        <div className="mobile-row-top">
+                          <div>
+                            <div style={{ fontWeight: 500, color: '#fff' }}>
+                              {isAdmin ? emp?.name ?? req.staffId : formatDate(req.date)}
+                            </div>
+                            <div
+                              className="tabular-nums"
+                              style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}
+                            >
+                              {isAdmin
+                                ? `${formatDate(req.date)} · ${emp?.department ?? ''}`
+                                : emp?.department}
+                            </div>
+                          </div>
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 6,
+                              fontSize: 12.5,
+                              fontWeight: 500,
+                              color: reqBadgeColor(req.status),
+                            }}
+                          >
+                            <span
+                              style={{
+                                width: 6,
+                                height: 6,
+                                borderRadius: '50%',
+                                backgroundColor: reqBadgeColor(req.status),
+                              }}
+                            />
+                            {req.status}
+                          </span>
+                        </div>
+
+                        <div
+                          className="tabular-nums"
+                          style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}
+                        >
+                          Current: <span style={{ color: '#fff' }}>{origSummary}</span>
+                        </div>
+                        <div
+                          className="tabular-nums"
+                          style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}
+                        >
+                          Requested:{' '}
+                          <span style={{ color: '#fff', fontWeight: 500 }}>
+                            {propSummary}
+                            {propMins > 0 ? ` (${formatMinutesDuration(propMins)})` : ''}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                          {req.reason}
+                        </div>
+                        {req.adminNote && (
+                          <div style={{ fontSize: 11.5, color: 'var(--ps-text-dim)' }}>
+                            Note: {req.adminNote}
+                          </div>
+                        )}
+
+                        {(canApprove || canWithdraw) && (
+                          <div className="mobile-row-actions">
+                            {canApprove ? (
+                              <>
+                                <button
+                                  className="btn btn-primary btn-sm"
+                                  onClick={() => reviewAttendanceCorrection(req.id, 'Approved')}
+                                >
+                                  <Check size={14} strokeWidth={1.75} />
+                                  Approve
+                                </button>
+                                <button
+                                  className="btn btn-danger btn-sm"
+                                  onClick={() => reviewAttendanceCorrection(req.id, 'Rejected')}
+                                >
+                                  <X size={14} strokeWidth={1.75} />
+                                  Decline
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => cancelAttendanceCorrection(req.id)}
+                              >
+                                Withdraw
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </>
+          );
+        })()
       )}
 
       {/* Admin Add/Edit Attendance Modal */}
@@ -988,6 +1486,14 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) =>
         }}
         onCancel={() => setDeleteTarget(null)}
       />
+
+      {requestModalTarget && (
+        <AttendanceEditRequestModal
+          initialRecord={requestModalTarget.record}
+          initialDate={requestModalTarget.date}
+          onClose={() => setRequestModalTarget(null)}
+        />
+      )}
     </>
   );
 };

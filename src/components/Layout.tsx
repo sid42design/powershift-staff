@@ -45,6 +45,7 @@ export const Layout: React.FC<LayoutProps> = ({
     setViewMode,
     logout,
     leaveRequests,
+    attendanceCorrections,
     resetDemoData,
   } = useApp();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -54,6 +55,9 @@ export const Layout: React.FC<LayoutProps> = ({
 
   const isAdmin = isAdminView;
   const pendingLeavesCount = leaveRequests.filter((r) => r.status === 'Pending').length;
+  const pendingCorrectionsCount = attendanceCorrections.filter(
+    (r) => r.status === 'Pending'
+  ).length;
 
   const handleModeSwitch = (mode: Role) => {
     setViewMode(mode);
@@ -81,6 +85,7 @@ export const Layout: React.FC<LayoutProps> = ({
       label: 'Attendance',
       shortLabel: 'Shifts',
       icon: <CalendarCheck2 size={16} strokeWidth={1.5} />,
+      badge: isAdmin && pendingCorrectionsCount > 0 ? pendingCorrectionsCount : undefined,
     },
     {
       id: 'leave',
@@ -185,10 +190,12 @@ export const Layout: React.FC<LayoutProps> = ({
                   <ShieldCheck size={13} strokeWidth={1.5} />
                 </span>
                 <span>Admin</span>
-                {!isAdmin && pendingLeavesCount > 0 && (
+                {!isAdmin && pendingLeavesCount + pendingCorrectionsCount > 0 && (
                   <span
                     className="role-switch-dot"
-                    title={`${pendingLeavesCount} pending leave`}
+                    title={`${pendingLeavesCount + pendingCorrectionsCount} pending request${
+                      pendingLeavesCount + pendingCorrectionsCount === 1 ? '' : 's'
+                    }`}
                     aria-hidden="true"
                   />
                 )}
