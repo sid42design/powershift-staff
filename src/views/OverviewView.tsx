@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
+  ArrowUpRight,
   Check,
   Download,
   Eye,
@@ -9,6 +10,7 @@ import {
   LogOut as LogOutIcon,
   X,
 } from 'lucide-react';
+import type { NavOptions } from '../App';
 import type { NavTab } from '../components/Layout';
 import { PayslipModal } from '../components/PayslipModal';
 import { StatusBadge } from '../components/StatusBadge';
@@ -27,7 +29,7 @@ import {
 import { downloadPayslipPDF } from '../utils/payslipPdf';
 
 interface OverviewViewProps {
-  onNavigate: (tab: NavTab) => void;
+  onNavigate: (tab: NavTab, options?: NavOptions) => void;
 }
 
 const STANDARD_DAY_MINUTES = 480; // 8h workday target
@@ -97,6 +99,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
   const pendingLeaves = leaveRequests.filter((r) => r.status === 'Pending');
   const monthPayroll = payroll.filter((p) => p.month === currentMonth);
   const monthNetTotal = monthPayroll.reduce((sum, p) => sum + p.netPay, 0);
+  const monthPaidCount = monthPayroll.filter((p) => p.paymentStatus === 'Paid').length;
 
   const statusBreakdown = activeStaff.reduce(
     (acc, member) => {
@@ -259,14 +262,28 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
           {/* Monthly KPI Summary Band */}
           <section className="section-band" aria-label="Monthly summary">
             <div className="metric-strip cols-3">
-              <div className="metric-cell">
-                <div className="metric-label">{formatMonthLabel(currentMonth)}</div>
+              <button
+                type="button"
+                className="metric-cell metric-interactive"
+                onClick={() => onNavigate('attendance')}
+              >
+                <div className="metric-label">
+                  <span>{formatMonthLabel(currentMonth)}</span>
+                  <ArrowUpRight size={14} strokeWidth={1.5} className="metric-link-chevron" />
+                </div>
                 <div className="metric-value tabular-nums">{myPresentCount} days</div>
                 <div className="metric-sub">{myLateCount} late</div>
-              </div>
+              </button>
 
-              <div className="metric-cell">
-                <div className="metric-label">Leave balance</div>
+              <button
+                type="button"
+                className="metric-cell metric-interactive"
+                onClick={() => onNavigate('leave')}
+              >
+                <div className="metric-label">
+                  <span>Leave balance</span>
+                  <ArrowUpRight size={14} strokeWidth={1.5} className="metric-link-chevron" />
+                </div>
                 <div className="metric-value tabular-nums">
                   {currentUser.leaveBalances.casual +
                     currentUser.leaveBalances.sick +
@@ -299,11 +316,20 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                     Earned {currentUser.leaveBalances.earned}
                   </span>
                 </div>
-              </div>
+              </button>
 
-              <div className="metric-cell">
+              <div className="metric-cell metric-interactive">
+                <button
+                  type="button"
+                  className="metric-card-link"
+                  onClick={() => onNavigate('payroll')}
+                  aria-label="Open payslips"
+                />
                 <div className="metric-label">
-                  <span>Latest net pay</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    Latest net pay
+                    <ArrowUpRight size={14} strokeWidth={1.5} className="metric-link-chevron" />
+                  </span>
                   {myLatestSlip && (
                     <button
                       type="button"
@@ -598,25 +624,58 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
       {/* Admin KPI Band */}
       <section className="section-band" aria-label="Operations summary">
         <div className="metric-strip">
-          <div className="metric-cell">
-            <div className="metric-label">Active team</div>
+          <button
+            type="button"
+            className="metric-cell metric-interactive"
+            onClick={() => onNavigate('staff')}
+          >
+            <div className="metric-label">
+              <span>Active team</span>
+              <ArrowUpRight size={14} strokeWidth={1.5} className="metric-link-chevron" />
+            </div>
             <div className="metric-value tabular-nums">{activeStaff.length}</div>
             <div className="metric-sub">
               {presentToday} clocked in · {statusBreakdown.onLeave} on leave
             </div>
-          </div>
+          </button>
 
-          <div className="metric-cell">
-            <div className="metric-label">Pending leave</div>
+          <button
+            type="button"
+            className="metric-cell metric-interactive"
+            onClick={() =>
+              onNavigate('leave', {
+                leaveTab: 'requests',
+                leaveStatus: pendingLeaves.length > 0 ? 'Pending' : 'ALL',
+              })
+            }
+          >
+            <div className="metric-label">
+              <span>Pending leave</span>
+              <ArrowUpRight size={14} strokeWidth={1.5} className="metric-link-chevron" />
+            </div>
             <div className="metric-value tabular-nums">{pendingLeaves.length}</div>
-            <div className="metric-sub">
+            <div
+              className="metric-sub"
+              style={{
+                color: pendingLeaves.length > 0 ? 'var(--ps-amber)' : undefined,
+              }}
+            >
               {pendingLeaves.length > 0 ? 'Awaiting review' : 'All reviewed'}
             </div>
-          </div>
+          </button>
 
-          <div className="metric-cell">
+          <div className="metric-cell metric-interactive">
+            <button
+              type="button"
+              className="metric-card-link"
+              onClick={() => onNavigate('payroll', { payrollMonth: currentMonth })}
+              aria-label="Open payroll register"
+            />
             <div className="metric-label">
-              <span>{formatMonthLabel(currentMonth)} payroll</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                {formatMonthLabel(currentMonth)} payroll
+                <ArrowUpRight size={14} strokeWidth={1.5} className="metric-link-chevron" />
+              </span>
               <button
                 type="button"
                 className="visibility-toggle-btn"
@@ -638,18 +697,27 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
             >
               {showSalary ? formatINR(monthNetTotal) : '₹ •••••'}
             </div>
-            <div className="metric-sub">{monthPayroll.length} slips</div>
+            <div className="metric-sub">
+              {monthPaidCount} paid · {monthPayroll.length} slips
+            </div>
           </div>
 
-          <div className="metric-cell">
-            <div className="metric-label">Next holiday</div>
+          <button
+            type="button"
+            className="metric-cell metric-interactive"
+            onClick={() => onNavigate('holidays')}
+          >
+            <div className="metric-label">
+              <span>Next holiday</span>
+              <ArrowUpRight size={14} strokeWidth={1.5} className="metric-link-chevron" />
+            </div>
             <div className="metric-value tabular-nums">
               {upcomingHolidays[0] ? formatDate(upcomingHolidays[0].date) : '—'}
             </div>
             <div className="metric-sub">
               {upcomingHolidays[0] ? upcomingHolidays[0].name : 'None scheduled'}
             </div>
-          </div>
+          </button>
         </div>
       </section>
 
@@ -722,7 +790,20 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                 {activeStaff.map((member) => {
                   const rec = todayRecordsMap.get(member.id);
                   return (
-                    <tr key={member.id}>
+                    <tr
+                      key={member.id}
+                      className="clickable-row"
+                      tabIndex={0}
+                      onClick={() =>
+                        onNavigate('attendance', { attendanceEmployeeId: member.id })
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onNavigate('attendance', { attendanceEmployeeId: member.id });
+                        }
+                      }}
+                    >
                       <td>
                         <div style={{ fontWeight: 500, color: '#fff' }}>{member.name}</div>
                         <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
@@ -756,7 +837,21 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
             {activeStaff.map((member) => {
               const rec = todayRecordsMap.get(member.id);
               return (
-                <div key={member.id} className="mobile-row-item">
+                <div
+                  key={member.id}
+                  className="mobile-row-item clickable-row"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() =>
+                    onNavigate('attendance', { attendanceEmployeeId: member.id })
+                  }
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onNavigate('attendance', { attendanceEmployeeId: member.id });
+                    }
+                  }}
+                >
                   <div className="mobile-row-top">
                     <div>
                       <div style={{ fontWeight: 500, color: '#fff' }}>{member.name}</div>
@@ -786,7 +881,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
             <h2 className="section-title">Pending leave requests</h2>
             <button
               className="btn btn-ghost btn-sm"
-              onClick={() => onNavigate('leave')}
+              onClick={() =>
+                onNavigate('leave', {
+                  leaveTab: 'requests',
+                  leaveStatus: pendingLeaves.length > 0 ? 'Pending' : 'ALL',
+                })
+              }
             >
               View all
             </button>

@@ -12,14 +12,17 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import type { NavContext } from '../App';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { StatusBadge } from '../components/StatusBadge';
 import { useApp } from '../context/AppContext';
 import type { AttendanceRecord, AttendanceStatus, PunchSession } from '../types';
 import {
   calcRecordDuration,
+  calcRecordWorkedMinutes,
   exportToCSV,
   formatDate,
+  formatMinutesDuration,
   formatMonthLabel,
   getRecordSessions,
   getTodayISO,
@@ -53,7 +56,11 @@ const SHORT_STATUS: Record<AttendanceStatus, string> = {
   Holiday: 'H',
 };
 
-export const AttendanceView: React.FC = () => {
+interface AttendanceViewProps {
+  navContext?: NavContext | null;
+}
+
+export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) => {
   const {
     currentUser,
     staff,
@@ -71,7 +78,7 @@ export const AttendanceView: React.FC = () => {
 
   const [monthFilter, setMonthFilter] = useState(todayISO.slice(0, 7));
   const [employeeFilter, setEmployeeFilter] = useState<string>(
-    isAdmin ? 'ALL' : currentUser?.id ?? 'ALL'
+    isAdmin ? navContext?.attendanceEmployeeId ?? 'ALL' : currentUser?.id ?? 'ALL'
   );
   const [statusFilter, setStatusFilter] = useState<'ALL' | AttendanceStatus>('ALL');
   const [search, setSearch] = useState('');
@@ -314,30 +321,35 @@ export const AttendanceView: React.FC = () => {
             gap: '8px 24px',
           }}
         >
-          {ALL_STATUSES.map((st) => (
-            <div
-              key={st}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                fontSize: 13,
-              }}
-            >
-              <span
-                style={{
-                  width: 6,
-                  height: 6,
-                  borderRadius: '50%',
-                  backgroundColor: STATUS_DOT[st],
-                }}
-              />
-              <span style={{ color: 'var(--ps-text-muted)' }}>{st}</span>
-              <span className="font-accent tabular-nums" style={{ fontWeight: 500, color: '#ffffff' }}>
-                {summary[st]}
-              </span>
-            </div>
-          ))}
+          {ALL_STATUSES.map((st) => {
+            const isSelected = statusFilter === st;
+            return (
+              <button
+                key={st}
+                type="button"
+                className={`status-filter-pill ${isSelected ? 'active' : ''}`}
+                onClick={() => setStatusFilter((prev) => (prev === st ? 'ALL' : st))}
+              >
+                <span
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: '50%',
+                    backgroundColor: STATUS_DOT[st],
+                  }}
+                />
+                <span style={{ color: isSelected ? '#ffffff' : 'var(--ps-text-muted)' }}>
+                  {st}
+                </span>
+                <span
+                  className="font-accent tabular-nums"
+                  style={{ fontWeight: 500, color: '#ffffff' }}
+                >
+                  {summary[st]}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -784,9 +796,18 @@ export const AttendanceView: React.FC = () => {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
+                        gap: 8,
+                        flexWrap: 'wrap',
                       }}
                     >
-                      <span className="field-label">Working sessions (24h)</span>
+                      <span className="field-label tabular-nums">
+                        Working sessions (24h) · Total:{' '}
+                        <span style={{ color: '#ffffff' }}>
+                          {formatMinutesDuration(
+                            calcRecordWorkedMinutes({ sessions: formSessions })
+                          )}
+                        </span>
+                      </span>
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm"

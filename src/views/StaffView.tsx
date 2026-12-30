@@ -177,23 +177,41 @@ export const StaffView: React.FC = () => {
       {/* Metric Band */}
       <section className="section-band" aria-label="Team summary">
         <div className="metric-strip cols-3">
-          <div className="metric-cell">
+          <button
+            type="button"
+            className={`metric-cell metric-interactive ${statusFilter === 'ALL' && deptFilter === 'ALL' ? 'metric-active' : ''}`}
+            onClick={() => {
+              setDeptFilter('ALL');
+              setStatusFilter('ALL');
+              setSearch('');
+            }}
+          >
             <div className="metric-label">Team size</div>
             <div className="metric-value tabular-nums">{staff.length}</div>
             <div className="metric-sub">
               {activeMembers.length} active · {staff.length - activeMembers.length} inactive
             </div>
-          </div>
-          <div className="metric-cell">
+          </button>
+          <button
+            type="button"
+            className={`metric-cell metric-interactive ${statusFilter === 'Active' ? 'metric-active' : ''}`}
+            onClick={() =>
+              setStatusFilter((s) => (s === 'Active' ? 'ALL' : 'Active'))
+            }
+          >
             <div className="metric-label">Monthly fixed gross</div>
             <div className="metric-value tabular-nums">{formatINR(totalMonthlyCTC)}</div>
             <div className="metric-sub">Active payroll base</div>
-          </div>
-          <div className="metric-cell">
+          </button>
+          <button
+            type="button"
+            className={`metric-cell metric-interactive ${deptFilter !== 'ALL' ? 'metric-active' : ''}`}
+            onClick={() => setDeptFilter('ALL')}
+          >
             <div className="metric-label">Departments</div>
             <div className="metric-value tabular-nums">{departments.length}</div>
             <div className="metric-sub">Active teams</div>
-          </div>
+          </button>
         </div>
       </section>
 

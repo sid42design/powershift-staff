@@ -423,6 +423,66 @@ textarea:focus-visible {
   padding-right: 0;
 }
 
+button.metric-cell,
+.metric-cell.metric-interactive {
+  position: relative;
+  background: transparent;
+  border-top: none;
+  border-bottom: none;
+  border-left: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 140ms var(--ps-ease), box-shadow 140ms var(--ps-ease);
+}
+
+.metric-cell.metric-interactive:hover {
+  background-color: rgba(255, 255, 255, 0.035);
+}
+
+.metric-cell.metric-interactive:first-child:hover {
+  padding-left: 12px;
+  margin-left: -12px;
+}
+
+.metric-cell.metric-interactive:last-child:hover {
+  padding-right: 12px;
+  margin-right: -12px;
+}
+
+.metric-cell.metric-interactive.metric-active {
+  background-color: rgba(255, 255, 255, 0.045);
+  box-shadow: inset 0 -2px 0 var(--ps-accent);
+}
+
+.metric-card-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.metric-card-link:focus-visible {
+  outline: 2px solid var(--ps-accent);
+  outline-offset: -2px;
+}
+
+.metric-link-chevron {
+  color: var(--ps-text-dim);
+  flex-shrink: 0;
+  transition: color 140ms var(--ps-ease), transform 140ms var(--ps-ease);
+}
+
+.metric-cell.metric-interactive:hover .metric-link-chevron {
+  color: var(--ps-text-strong);
+  transform: translate(1px, -1px);
+}
+
 .metric-label {
   font-size: 12px;
   font-weight: 400;
@@ -474,6 +534,8 @@ textarea:focus-visible {
 }
 
 .visibility-toggle-btn {
+  position: relative;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -493,6 +555,46 @@ textarea:focus-visible {
   color: var(--ps-text-strong);
   background-color: var(--ps-bg-hover);
   border-color: var(--ps-hairline);
+}
+
+.status-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 140ms var(--ps-ease), border-color 140ms var(--ps-ease);
+}
+
+.status-filter-pill:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: var(--ps-hairline);
+}
+
+.status-filter-pill.active {
+  background-color: var(--ps-bg-elevated);
+  border-color: var(--ps-border);
+}
+
+.ps-table tbody tr.clickable-row {
+  cursor: pointer;
+}
+
+.ps-table tbody tr.clickable-row:hover {
+  background-color: rgba(255, 255, 255, 0.055);
+}
+
+.mobile-row-item.clickable-row {
+  cursor: pointer;
+  transition: background-color 140ms var(--ps-ease);
+}
+
+.mobile-row-item.clickable-row:hover {
+  background-color: rgba(255, 255, 255, 0.03);
 }
 
 /* Distinct Section Headers & Split Columns */
@@ -848,8 +950,8 @@ textarea:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  overflow-y: auto;
+  padding: 16px;
+  overflow: hidden;
 }
 
 .modal-card {
@@ -860,9 +962,19 @@ textarea:focus-visible {
   border-radius: var(--ps-radius-modal);
   overflow: hidden;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  max-height: 92vh;
+  max-height: min(92vh, 92dvh);
+  min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+.modal-card > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  margin: 0;
 }
 
 .modal-card.wide {
@@ -877,6 +989,7 @@ textarea:focus-visible {
   justify-content: space-between;
   gap: 12px;
   background-color: var(--ps-bg-subtle);
+  flex-shrink: 0;
 }
 
 .modal-title {
@@ -888,7 +1001,11 @@ textarea:focus-visible {
 
 .modal-body {
   padding: 24px;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -902,6 +1019,7 @@ textarea:focus-visible {
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 /* White A4 Payslip Document Sheet (matches downloaded A4 PDF 1:1) */
@@ -1640,14 +1758,14 @@ textarea:focus-visible {
     display: inline-flex;
   }
   .modal-backdrop {
-    padding: 16px;
+    padding: 12px;
     align-items: flex-end;
   }
   .modal-card {
-    max-height: 90vh;
+    max-height: min(92vh, 92dvh);
   }
   .modal-header {
-    padding: 16px;
+    padding: 14px 16px;
     flex-wrap: wrap;
   }
   .modal-body {
@@ -1655,6 +1773,27 @@ textarea:focus-visible {
   }
   .modal-footer {
     padding: 12px 16px;
+  }
+}
+
+/* Low-Height Screen Modal Optimization */
+@media (max-height: 680px) {
+  .modal-backdrop {
+    padding: 10px;
+    align-items: center;
+  }
+  .modal-card {
+    max-height: min(96vh, 96dvh);
+  }
+  .modal-header {
+    padding: 12px 18px;
+  }
+  .modal-body {
+    padding: 16px 18px;
+    gap: 12px;
+  }
+  .modal-footer {
+    padding: 10px 18px;
   }
 }
 

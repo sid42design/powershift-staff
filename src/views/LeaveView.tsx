@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Edit2, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import type { NavContext } from '../App';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { StatusBadge } from '../components/StatusBadge';
 import { useApp } from '../context/AppContext';
@@ -13,7 +14,11 @@ const LEAVE_TYPES: LeaveType[] = [
   'Unpaid Leave',
 ];
 
-export const LeaveView: React.FC = () => {
+interface LeaveViewProps {
+  navContext?: NavContext | null;
+}
+
+export const LeaveView: React.FC<LeaveViewProps> = ({ navContext }) => {
   const {
     currentUser,
     staff,
@@ -27,8 +32,12 @@ export const LeaveView: React.FC = () => {
   } = useApp();
 
   const isAdmin = currentUser?.role === 'admin';
-  const [activeSubTab, setActiveSubTab] = useState<'requests' | 'balances'>('requests');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | LeaveStatus>('ALL');
+  const [activeSubTab, setActiveSubTab] = useState<'requests' | 'balances'>(
+    navContext?.leaveTab ?? 'requests'
+  );
+  const [statusFilter, setStatusFilter] = useState<'ALL' | LeaveStatus>(
+    navContext?.leaveStatus ?? 'ALL'
+  );
   const [employeeFilter, setEmployeeFilter] = useState<string>('ALL');
   const [search, setSearch] = useState('');
 

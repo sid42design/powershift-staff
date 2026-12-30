@@ -110,22 +110,38 @@ export const HolidayView: React.FC = () => {
       {/* Summary Band */}
       <section className="section-band" aria-label="Holiday summary">
         <div className="metric-strip">
-          <div className="metric-cell">
+          <button
+            type="button"
+            className={`metric-cell metric-interactive ${typeFilter === 'ALL' ? 'metric-active' : ''}`}
+            onClick={() => setTypeFilter('ALL')}
+          >
             <div className="metric-label">Total</div>
             <div className="metric-value tabular-nums">{counts.total}</div>
-          </div>
-          <div className="metric-cell">
+          </button>
+          <button
+            type="button"
+            className={`metric-cell metric-interactive ${typeFilter === 'National' ? 'metric-active' : ''}`}
+            onClick={() => setTypeFilter((t) => (t === 'National' ? 'ALL' : 'National'))}
+          >
             <div className="metric-label">National</div>
             <div className="metric-value tabular-nums">{counts.national}</div>
-          </div>
-          <div className="metric-cell">
+          </button>
+          <button
+            type="button"
+            className={`metric-cell metric-interactive ${typeFilter === 'Regional' ? 'metric-active' : ''}`}
+            onClick={() => setTypeFilter((t) => (t === 'Regional' ? 'ALL' : 'Regional'))}
+          >
             <div className="metric-label">Regional</div>
             <div className="metric-value tabular-nums">{counts.regional}</div>
-          </div>
-          <div className="metric-cell">
+          </button>
+          <button
+            type="button"
+            className={`metric-cell metric-interactive ${typeFilter === 'Company' ? 'metric-active' : ''}`}
+            onClick={() => setTypeFilter((t) => (t === 'Company' ? 'ALL' : 'Company'))}
+          >
             <div className="metric-label">Company</div>
             <div className="metric-value tabular-nums">{counts.company}</div>
-          </div>
+          </button>
         </div>
       </section>
 

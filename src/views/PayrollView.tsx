@@ -8,6 +8,7 @@ import {
   Search,
   X,
 } from 'lucide-react';
+import type { NavContext } from '../App';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { PayslipModal } from '../components/PayslipModal';
 import { StatusBadge } from '../components/StatusBadge';
@@ -22,7 +23,11 @@ import {
 } from '../utils/format';
 import { downloadPayslipPDF } from '../utils/payslipPdf';
 
-export const PayrollView: React.FC = () => {
+interface PayrollViewProps {
+  navContext?: NavContext | null;
+}
+
+export const PayrollView: React.FC<PayrollViewProps> = ({ navContext }) => {
   const {
     currentUser,
     staff,
@@ -33,7 +38,9 @@ export const PayrollView: React.FC = () => {
   } = useApp();
 
   const isAdmin = currentUser?.role === 'admin';
-  const [selectedMonth, setSelectedMonth] = useState('2026-12');
+  const [selectedMonth, setSelectedMonth] = useState(
+    navContext?.payrollMonth ?? '2026-12'
+  );
   const [statusFilter, setStatusFilter] = useState<
     'ALL' | PayrollEntry['paymentStatus']
   >('ALL');
@@ -436,11 +443,15 @@ export const PayrollView: React.FC = () => {
       {/* Payroll Totals Band */}
       <section className="section-band" aria-label="Payroll totals">
         <div className="metric-strip">
-          <div className="metric-cell">
+          <button
+            type="button"
+            className={`metric-cell metric-interactive ${statusFilter === 'ALL' ? 'metric-active' : ''}`}
+            onClick={() => setStatusFilter('ALL')}
+          >
             <div className="metric-label">Gross payroll</div>
             <div className="metric-value tabular-nums">{formatINR(totals.gross)}</div>
             <div className="metric-sub">{formatMonthLabel(selectedMonth)}</div>
-          </div>
+          </button>
           <div className="metric-cell">
             <div className="metric-label">Deductions</div>
             <div className="metric-value tabular-nums" style={{ color: 'var(--ps-red)' }}>
@@ -455,13 +466,19 @@ export const PayrollView: React.FC = () => {
             </div>
             <div className="metric-sub">{monthEntries.length} slips</div>
           </div>
-          <div className="metric-cell">
+          <button
+            type="button"
+            className={`metric-cell metric-interactive ${statusFilter === 'Paid' ? 'metric-active' : ''}`}
+            onClick={() =>
+              setStatusFilter((s) => (s === 'Paid' ? 'ALL' : 'Paid'))
+            }
+          >
             <div className="metric-label">Paid slips</div>
             <div className="metric-value tabular-nums">
               {totals.paidCount} / {monthEntries.length}
             </div>
-            <div className="metric-sub">Settled</div>
-          </div>
+            <div className="metric-sub">Filter settled</div>
+          </button>
         </div>
       </section>
 
@@ -807,6 +824,65 @@ export const PayrollView: React.FC = () => {
                     onChange={(e) => setNotes(e.target.value)}
                   />
                 </div>
+                {(() => {
+                  const fixedMonthly =
+                    editTarget.baseSalary + editTarget.hra + editTarget.allowances;
+                  const lopDedPreview =
+                    editTarget.workingDays > 0
+                      ? Math.round((fixedMonthly / editTarget.workingDays) * lopDays)
+                      : 0;
+                  const grossPreview = fixedMonthly + overtimePay + bonus;
+                  const dedPreview =
+                    editTarget.pfDeduction +
+                    editTarget.tdsDeduction +
+                    editTarget.professionalTax +
+                    customAmt +
+                    lopDedPreview;
+                  const netPreview = Math.max(0, grossPreview - dedPreview);
+                  return (
+                    <div
+                      style={{
+                        paddingTop: 12,
+                        borderTop: '1px solid var(--ps-hairline)',
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        justifyContent: 'space-between',
+                        gap: 12,
+                      }}
+                    >
+                      <div>
+                        <span style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                          Gross{' '}
+                        </span>
+                        <span className="font-accent tabular-nums" style={{ color: '#fff', fontWeight: 500 }}>
+                          {formatINR(grossPreview)}
+                        </span>
+                      </div>
+                      <div>
+                        <span style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                          Deductions{' '}
+                        </span>
+                        <span
+                          className="font-accent tabular-nums"
+                          style={{ color: 'var(--ps-red)', fontWeight: 500 }}
+                        >
+                          −{formatINR(dedPreview)}
+                        </span>
+                      </div>
+                      <div>
+                        <span style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                          Net pay{' '}
+                        </span>
+                        <span
+                          className="font-accent tabular-nums"
+                          style={{ color: 'var(--ps-accent)', fontSize: 15, fontWeight: 500 }}
+                        >
+                          {formatINR(netPreview)}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
               <div className="modal-footer">
                 <button
