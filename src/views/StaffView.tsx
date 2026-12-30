@@ -118,7 +118,7 @@ export const StaffView: React.FC = () => {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !designation.trim()) {
-      setFormError('Enter full name, work email, and designation to continue.');
+      setFormError('Enter full name, work email, and designation');
       return;
     }
     const duplicateEmail = staff.find(
@@ -126,7 +126,7 @@ export const StaffView: React.FC = () => {
         s.email.toLowerCase() === email.trim().toLowerCase() && s.id !== editing?.id
     );
     if (duplicateEmail) {
-      setFormError('Another profile already uses that email address.');
+      setFormError('Another profile already uses that email address');
       return;
     }
 
@@ -170,7 +170,7 @@ export const StaffView: React.FC = () => {
         </div>
         <div className="page-actions">
           <button className="btn btn-primary" onClick={openAdd}>
-            <Plus size={16} strokeWidth={1.6} />
+            <Plus size={16} strokeWidth={1.5} />
             Add team member
           </button>
         </div>
@@ -201,10 +201,7 @@ export const StaffView: React.FC = () => {
 
       <section className="section-block" style={{ gap: 16 }}>
         <div className="section-head">
-          <h2 className="section-title">
-            <span className="section-dot" />
-            Employee directory
-          </h2>
+          <h2 className="section-title">Employee directory</h2>
           <span className="tabular-nums" style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
             {filtered.length} member{filtered.length === 1 ? '' : 's'}
           </span>
@@ -214,11 +211,11 @@ export const StaffView: React.FC = () => {
         <div className="filter-row">
           <div className="filter-search" style={{ maxWidth: 320 }}>
             <Search
-              size={15}
-              strokeWidth={1.6}
+              size={16}
+              strokeWidth={1.5}
               style={{
                 position: 'absolute',
-                left: 11,
+                left: 12,
                 top: '50%',
                 transform: 'translateY(-50%)',
                 color: 'var(--ps-text-dim)',
@@ -226,10 +223,10 @@ export const StaffView: React.FC = () => {
             />
             <input
               className="input"
-              placeholder="Search by name, ID, role, or email"
+              placeholder="Search team"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              style={{ paddingLeft: 34 }}
+              style={{ paddingLeft: 36 }}
             />
           </div>
 
@@ -288,7 +285,7 @@ export const StaffView: React.FC = () => {
                 return (
                   <tr key={m.id}>
                     <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                         <div
                           className="font-accent"
                           style={{
@@ -296,12 +293,15 @@ export const StaffView: React.FC = () => {
                             height: 32,
                             borderRadius: 6,
                             backgroundColor:
-                              m.role === 'admin' ? 'var(--ps-accent)' : '#1d1d1f',
-                            color: m.role === 'admin' ? '#000' : '#fff',
+                              m.role === 'admin' ? 'var(--ps-accent-tint)' : 'var(--ps-bg-elevated)',
+                            border: `1px solid ${
+                              m.role === 'admin' ? 'var(--ps-accent-border)' : 'var(--ps-hairline)'
+                            }`,
+                            color: m.role === 'admin' ? 'var(--ps-accent)' : '#fff',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            fontWeight: 600,
+                            fontWeight: 500,
                             fontSize: 12,
                             flexShrink: 0,
                           }}
@@ -309,7 +309,7 @@ export const StaffView: React.FC = () => {
                           {getInitials(m.name)}
                         </div>
                         <div>
-                          <div style={{ fontWeight: 600, color: '#fff' }}>
+                          <div style={{ fontWeight: 500, color: '#fff' }}>
                             {m.name}{' '}
                             <span
                               className="tabular-nums"
@@ -336,7 +336,7 @@ export const StaffView: React.FC = () => {
                               m.role === 'admin'
                                 ? 'var(--ps-accent)'
                                 : 'var(--ps-text-muted)',
-                            fontWeight: 600,
+                            fontWeight: 500,
                           }}
                         >
                           {m.role === 'admin' ? 'Admin' : 'Staff'}
@@ -349,12 +349,12 @@ export const StaffView: React.FC = () => {
                         Joined {formatDate(m.joinDate)}
                       </div>
                     </td>
-                    <td className="font-accent tabular-nums" style={{ fontWeight: 500 }}>
+                    <td className="font-accent tabular-nums" style={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
                       {formatINR(gross)}
                     </td>
                     <td
                       className="font-accent tabular-nums"
-                      style={{ fontWeight: 600, color: 'var(--ps-accent)' }}
+                      style={{ fontWeight: 500, color: 'var(--ps-accent)', whiteSpace: 'nowrap' }}
                     >
                       {formatINR(net)}
                     </td>
@@ -369,7 +369,7 @@ export const StaffView: React.FC = () => {
                           title="Edit profile and salary"
                           aria-label="Edit profile and salary"
                         >
-                          <Edit2 size={14} strokeWidth={1.6} />
+                          <Edit2 size={14} strokeWidth={1.5} />
                         </button>
                         <button
                           className="btn-icon danger"
@@ -377,7 +377,7 @@ export const StaffView: React.FC = () => {
                           title="Remove profile"
                           aria-label="Remove profile"
                         >
-                          <Trash2 size={14} strokeWidth={1.6} />
+                          <Trash2 size={14} strokeWidth={1.5} />
                         </button>
                       </div>
                     </td>
@@ -403,7 +403,7 @@ export const StaffView: React.FC = () => {
               <div key={m.id} className="mobile-row-item">
                 <div className="mobile-row-top">
                   <div>
-                    <div style={{ fontWeight: 600, color: '#fff' }}>
+                    <div style={{ fontWeight: 500, color: '#fff' }}>
                       {m.name} <span style={{ color: 'var(--ps-text-muted)', fontWeight: 400 }}>{m.id}</span>
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
@@ -415,14 +415,14 @@ export const StaffView: React.FC = () => {
 
                 <div className="mobile-row-meta">
                   <div>
-                    <div style={{ color: 'var(--ps-text-dim)', fontSize: 11.5 }}>Gross pay</div>
+                    <div style={{ color: 'var(--ps-text-dim)', fontSize: 12 }}>Gross pay</div>
                     <div className="font-accent tabular-nums" style={{ color: '#fff' }}>
                       {formatINR(gross)}
                     </div>
                   </div>
                   <div>
-                    <div style={{ color: 'var(--ps-text-dim)', fontSize: 11.5 }}>Monthly net</div>
-                    <div className="font-accent tabular-nums" style={{ color: 'var(--ps-accent)', fontWeight: 600 }}>
+                    <div style={{ color: 'var(--ps-text-dim)', fontSize: 12 }}>Monthly net</div>
+                    <div className="font-accent tabular-nums" style={{ color: 'var(--ps-accent)', fontWeight: 500 }}>
                       {formatINR(net)}
                     </div>
                   </div>
@@ -437,14 +437,14 @@ export const StaffView: React.FC = () => {
                     className="btn btn-secondary btn-sm"
                     onClick={() => openEdit(m)}
                   >
-                    <Edit2 size={13} strokeWidth={1.6} />
+                    <Edit2 size={14} strokeWidth={1.5} />
                     Edit profile
                   </button>
                   <button
                     className="btn btn-danger btn-sm"
                     onClick={() => setDeleteTarget(m)}
                   >
-                    <Trash2 size={13} strokeWidth={1.6} />
+                    <Trash2 size={14} strokeWidth={1.5} />
                     Remove
                   </button>
                 </div>
@@ -465,7 +465,7 @@ export const StaffView: React.FC = () => {
                   : 'Add team member'}
               </h3>
               <button className="btn-icon" onClick={() => setModalOpen(false)} aria-label="Close">
-                <X size={16} strokeWidth={1.6} />
+                <X size={16} strokeWidth={1.5} />
               </button>
             </div>
             <form onSubmit={handleSave}>
@@ -473,7 +473,7 @@ export const StaffView: React.FC = () => {
                 {formError && (
                   <div
                     style={{
-                      padding: '10px 12px',
+                      padding: '8px 12px',
                       borderRadius: 8,
                       background: 'var(--ps-red-tint)',
                       color: '#ffd0d0',
@@ -489,7 +489,7 @@ export const StaffView: React.FC = () => {
                     className="font-accent"
                     style={{
                       fontSize: 13,
-                      fontWeight: 600,
+                      fontWeight: 500,
                       color: 'var(--ps-accent)',
                       marginBottom: 12,
                     }}
@@ -616,7 +616,7 @@ export const StaffView: React.FC = () => {
                     className="font-accent"
                     style={{
                       fontSize: 13,
-                      fontWeight: 600,
+                      fontWeight: 500,
                       color: 'var(--ps-accent)',
                       marginBottom: 12,
                     }}
@@ -745,43 +745,43 @@ export const StaffView: React.FC = () => {
                   <div
                     style={{
                       marginTop: 16,
-                      paddingTop: 14,
+                      paddingTop: 16,
                       borderTop: '1px solid var(--ps-hairline)',
                       display: 'flex',
                       flexWrap: 'wrap',
                       justifyContent: 'space-between',
-                      gap: 14,
+                      gap: 16,
                     }}
                   >
                     <div>
                       <span style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
                         Fixed gross:{' '}
                       </span>
-                      <strong className="font-accent tabular-nums" style={{ color: '#fff' }}>
+                      <span className="font-accent tabular-nums" style={{ color: '#fff', fontWeight: 500 }}>
                         {formatINR(grossPreview)}
-                      </strong>
+                      </span>
                     </div>
                     <div>
                       <span style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
                         Deductions:{' '}
                       </span>
-                      <strong
+                      <span
                         className="font-accent tabular-nums"
-                        style={{ color: 'var(--ps-red)' }}
+                        style={{ color: 'var(--ps-red)', fontWeight: 500 }}
                       >
                         −{formatINR(dedPreview)}
-                      </strong>
+                      </span>
                     </div>
                     <div>
                       <span style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
                         Monthly net pay:{' '}
                       </span>
-                      <strong
+                      <span
                         className="font-accent tabular-nums"
-                        style={{ color: 'var(--ps-accent)', fontSize: 15 }}
+                        style={{ color: 'var(--ps-accent)', fontSize: 15, fontWeight: 500 }}
                       >
                         {formatINR(netPreview)}
-                      </strong>
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -805,7 +805,7 @@ export const StaffView: React.FC = () => {
 
       <ConfirmModal
         open={Boolean(deleteTarget)}
-        title="Remove team member?"
+        title="Remove team member"
         description={`Delete ${deleteTarget?.name} (${deleteTarget?.id}) along with their attendance, leave, and payroll history.`}
         confirmLabel="Remove profile"
         danger={true}

@@ -245,10 +245,7 @@ export const PayrollView: React.FC = () => {
 
         <section className="section-block" style={{ gap: 16 }}>
           <div className="section-head">
-            <h2 className="section-title">
-              <span className="section-dot" />
-              Monthly payslip history
-            </h2>
+            <h2 className="section-title">Monthly payslip history</h2>
             <span className="tabular-nums" style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
               {staffAllSlips.length} slip{staffAllSlips.length === 1 ? '' : 's'}
             </span>
@@ -281,7 +278,7 @@ export const PayrollView: React.FC = () => {
                   staffAllSlips.map((entry) => (
                     <tr key={entry.id}>
                       <td>
-                        <div style={{ fontWeight: 600, color: '#fff' }}>
+                        <div style={{ fontWeight: 500, color: '#fff' }}>
                           {formatMonthLabel(entry.month)}
                         </div>
                         <div className="tabular-nums" style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
@@ -292,15 +289,15 @@ export const PayrollView: React.FC = () => {
                       <td className="tabular-nums">
                         {entry.presentDays + entry.paidLeaveDays} / {entry.workingDays}
                       </td>
-                      <td className="font-accent tabular-nums" style={{ color: '#fff' }}>
+                      <td className="font-accent tabular-nums" style={{ color: '#fff', whiteSpace: 'nowrap' }}>
                         {formatINR(entry.grossEarnings)}
                       </td>
-                      <td className="font-accent tabular-nums" style={{ color: 'var(--ps-red)' }}>
+                      <td className="font-accent tabular-nums" style={{ color: 'var(--ps-red)', whiteSpace: 'nowrap' }}>
                         −{formatINR(entry.totalDeductions)}
                       </td>
                       <td
                         className="font-accent tabular-nums"
-                        style={{ fontWeight: 600, fontSize: 15, color: 'var(--ps-accent)' }}
+                        style={{ fontWeight: 500, fontSize: 15, color: 'var(--ps-accent)', whiteSpace: 'nowrap' }}
                       >
                         {formatINR(entry.netPay)}
                       </td>
@@ -313,14 +310,14 @@ export const PayrollView: React.FC = () => {
                             className="btn btn-secondary btn-sm"
                             onClick={() => setSlipTarget(entry)}
                           >
-                            <FileText size={13} strokeWidth={1.6} />
+                            <FileText size={14} strokeWidth={1.5} />
                             View
                           </button>
                           <button
                             className="btn btn-primary btn-sm"
                             onClick={() => downloadPayslipPDF(entry, currentUser)}
                           >
-                            <Download size={13} strokeWidth={1.6} />
+                            <Download size={14} strokeWidth={1.5} />
                             Download PDF
                           </button>
                         </div>
@@ -338,7 +335,7 @@ export const PayrollView: React.FC = () => {
               <div key={entry.id} className="mobile-row-item">
                 <div className="mobile-row-top">
                   <div>
-                    <div style={{ fontWeight: 600, color: '#fff' }}>
+                    <div style={{ fontWeight: 500, color: '#fff' }}>
                       {formatMonthLabel(entry.month)}
                     </div>
                     <div className="tabular-nums" style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
@@ -351,14 +348,14 @@ export const PayrollView: React.FC = () => {
 
                 <div className="mobile-row-meta">
                   <div>
-                    <div style={{ color: 'var(--ps-text-dim)', fontSize: 11.5 }}>Gross</div>
+                    <div style={{ color: 'var(--ps-text-dim)', fontSize: 12 }}>Gross</div>
                     <div className="font-accent tabular-nums" style={{ color: '#fff' }}>
                       {formatINR(entry.grossEarnings)}
                     </div>
                   </div>
                   <div>
-                    <div style={{ color: 'var(--ps-text-dim)', fontSize: 11.5 }}>Net pay</div>
-                    <div className="font-accent tabular-nums" style={{ color: 'var(--ps-accent)', fontWeight: 600 }}>
+                    <div style={{ color: 'var(--ps-text-dim)', fontSize: 12 }}>Net pay</div>
+                    <div className="font-accent tabular-nums" style={{ color: 'var(--ps-accent)', fontWeight: 500 }}>
                       {formatINR(entry.netPay)}
                     </div>
                   </div>
@@ -369,14 +366,14 @@ export const PayrollView: React.FC = () => {
                     className="btn btn-primary btn-sm"
                     onClick={() => downloadPayslipPDF(entry, currentUser)}
                   >
-                    <Download size={13} strokeWidth={1.6} />
+                    <Download size={14} strokeWidth={1.5} />
                     Download PDF
                   </button>
                   <button
                     className="btn btn-secondary btn-sm"
                     onClick={() => setSlipTarget(entry)}
                   >
-                    <FileText size={13} strokeWidth={1.6} />
+                    <FileText size={14} strokeWidth={1.5} />
                     View slip
                   </button>
                 </div>
@@ -410,11 +407,11 @@ export const PayrollView: React.FC = () => {
             className="btn btn-secondary btn-sm"
             onClick={() => syncPayrollMonth(selectedMonth)}
           >
-            <RefreshCw size={14} strokeWidth={1.6} />
+            <RefreshCw size={14} strokeWidth={1.5} />
             Recalculate
           </button>
           <button className="btn btn-secondary btn-sm" onClick={handleExportCSV}>
-            <Download size={14} strokeWidth={1.6} />
+            <Download size={14} strokeWidth={1.5} />
             Export CSV
           </button>
           {monthEntries.length > 0 && (
@@ -422,7 +419,7 @@ export const PayrollView: React.FC = () => {
               className="btn btn-primary btn-sm"
               onClick={() => setConfirmMarkPaid(true)}
             >
-              <CheckCircle2 size={14} strokeWidth={1.6} />
+              <CheckCircle2 size={14} strokeWidth={1.5} />
               Mark month paid
             </button>
           )}
@@ -464,7 +461,6 @@ export const PayrollView: React.FC = () => {
       <section className="section-block" style={{ gap: 16 }}>
         <div className="section-head">
           <h2 className="section-title">
-            <span className="section-dot" />
             Monthly payroll register · {formatMonthLabel(selectedMonth)}
           </h2>
           <span className="tabular-nums" style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
@@ -502,11 +498,11 @@ export const PayrollView: React.FC = () => {
 
           <div className="filter-search">
             <Search
-              size={15}
-              strokeWidth={1.6}
+              size={16}
+              strokeWidth={1.5}
               style={{
                 position: 'absolute',
-                left: 11,
+                left: 12,
                 top: '50%',
                 transform: 'translateY(-50%)',
                 color: 'var(--ps-text-dim)',
@@ -517,7 +513,7 @@ export const PayrollView: React.FC = () => {
               placeholder="Search employee"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              style={{ paddingLeft: 34 }}
+              style={{ paddingLeft: 36 }}
             />
           </div>
         </div>
@@ -541,10 +537,10 @@ export const PayrollView: React.FC = () => {
                 <tr>
                   <td
                     colSpan={7}
-                    style={{ textAlign: 'center', padding: 38, color: 'var(--ps-text-muted)' }}
+                    style={{ textAlign: 'center', padding: 36, color: 'var(--ps-text-muted)' }}
                   >
                     No payroll entries for {formatMonthLabel(selectedMonth)}. Select{' '}
-                    <strong style={{ color: 'var(--ps-accent)' }}>Recalculate</strong>{' '}
+                    <span style={{ color: 'var(--ps-accent)', fontWeight: 500 }}>Recalculate</span>{' '}
                     to generate this cycle from attendance and salary structures.
                   </td>
                 </tr>
@@ -554,39 +550,39 @@ export const PayrollView: React.FC = () => {
                   return (
                     <tr key={entry.id}>
                       <td>
-                        <div style={{ fontWeight: 600, color: '#fff' }}>
+                        <div style={{ fontWeight: 500, color: '#fff' }}>
                           {emp?.name ?? entry.staffId}
                         </div>
                         <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
                           {entry.staffId} · {emp?.department}
                         </div>
                       </td>
-                      <td className="tabular-nums">
+                      <td className="tabular-nums" style={{ whiteSpace: 'nowrap' }}>
                         <div>
                           {entry.presentDays + entry.paidLeaveDays} / {entry.workingDays}
                         </div>
                         {entry.lopDays > 0 && (
-                          <div style={{ fontSize: 11.5, color: 'var(--ps-red)' }}>
+                          <div style={{ fontSize: 12, color: 'var(--ps-red)' }}>
                             {entry.lopDays} LOP
                           </div>
                         )}
                       </td>
-                      <td className="tabular-nums">
+                      <td className="tabular-nums" style={{ whiteSpace: 'nowrap' }}>
                         <div style={{ fontWeight: 500, color: '#fff' }}>
                           {formatINR(entry.grossEarnings)}
                         </div>
                         {(entry.bonus > 0 || entry.overtimePay > 0) && (
-                          <div style={{ fontSize: 11.5, color: 'var(--ps-green)' }}>
+                          <div style={{ fontSize: 12, color: 'var(--ps-green)' }}>
                             +{formatINR(entry.bonus + entry.overtimePay)} OT/Bonus
                           </div>
                         )}
                       </td>
-                      <td className="tabular-nums" style={{ color: 'var(--ps-red)' }}>
+                      <td className="tabular-nums" style={{ color: 'var(--ps-red)', whiteSpace: 'nowrap' }}>
                         −{formatINR(entry.totalDeductions)}
                       </td>
                       <td
                         className="font-accent tabular-nums"
-                        style={{ fontWeight: 600, fontSize: 15, color: 'var(--ps-accent)' }}
+                        style={{ fontWeight: 500, fontSize: 15, color: 'var(--ps-accent)', whiteSpace: 'nowrap' }}
                       >
                         {formatINR(entry.netPay)}
                       </td>
@@ -594,31 +590,31 @@ export const PayrollView: React.FC = () => {
                         <StatusBadge status={entry.paymentStatus} />
                       </td>
                       <td style={{ textAlign: 'right' }}>
-                        <div style={{ display: 'inline-flex', gap: 6 }}>
+                        <div style={{ display: 'inline-flex', gap: 4 }}>
                           <button
                             className="btn-icon"
                             onClick={() => openEditModal(entry)}
                             title="Adjust payroll entry"
                             aria-label="Adjust payroll entry"
                           >
-                            <Edit2 size={14} strokeWidth={1.6} />
+                            <Edit2 size={14} strokeWidth={1.5} />
                           </button>
                           <button
                             className="btn btn-secondary btn-sm"
-                            style={{ padding: '6px 10px' }}
+                            style={{ padding: '4px 10px' }}
                             onClick={() => setSlipTarget(entry)}
                           >
-                            <FileText size={13} strokeWidth={1.6} />
+                            <FileText size={14} strokeWidth={1.5} />
                             Slip
                           </button>
                           {emp && (
                             <button
-                              className="btn btn-primary btn-sm"
-                              style={{ padding: '6px 10px' }}
+                              className="btn btn-secondary btn-sm"
+                              style={{ padding: '4px 10px' }}
                               onClick={() => downloadPayslipPDF(entry, emp)}
                               title="Download PDF payslip"
                             >
-                              <Download size={13} strokeWidth={1.6} />
+                              <Download size={14} strokeWidth={1.5} />
                               PDF
                             </button>
                           )}
@@ -645,7 +641,7 @@ export const PayrollView: React.FC = () => {
                 <div key={entry.id} className="mobile-row-item">
                   <div className="mobile-row-top">
                     <div>
-                      <div style={{ fontWeight: 600, color: '#fff' }}>
+                      <div style={{ fontWeight: 500, color: '#fff' }}>
                         {emp?.name ?? entry.staffId}
                       </div>
                       <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
@@ -657,15 +653,15 @@ export const PayrollView: React.FC = () => {
 
                   <div className="mobile-row-meta">
                     <div>
-                      <div style={{ color: 'var(--ps-text-dim)', fontSize: 11.5 }}>Gross / Deductions</div>
+                      <div style={{ color: 'var(--ps-text-dim)', fontSize: 12 }}>Gross / Deductions</div>
                       <div className="tabular-nums" style={{ color: '#fff' }}>
                         {formatINR(entry.grossEarnings)} ·{' '}
                         <span style={{ color: 'var(--ps-red)' }}>−{formatINR(entry.totalDeductions)}</span>
                       </div>
                     </div>
                     <div>
-                      <div style={{ color: 'var(--ps-text-dim)', fontSize: 11.5 }}>Net pay</div>
-                      <div className="font-accent tabular-nums" style={{ color: 'var(--ps-accent)', fontWeight: 600 }}>
+                      <div style={{ color: 'var(--ps-text-dim)', fontSize: 12 }}>Net pay</div>
+                      <div className="font-accent tabular-nums" style={{ color: 'var(--ps-accent)', fontWeight: 500 }}>
                         {formatINR(entry.netPay)}
                       </div>
                     </div>
@@ -676,22 +672,22 @@ export const PayrollView: React.FC = () => {
                       className="btn btn-secondary btn-sm"
                       onClick={() => openEditModal(entry)}
                     >
-                      <Edit2 size={13} strokeWidth={1.6} />
+                      <Edit2 size={14} strokeWidth={1.5} />
                       Adjust
                     </button>
                     <button
                       className="btn btn-secondary btn-sm"
                       onClick={() => setSlipTarget(entry)}
                     >
-                      <FileText size={13} strokeWidth={1.6} />
+                      <FileText size={14} strokeWidth={1.5} />
                       Slip
                     </button>
                     {emp && (
                       <button
-                        className="btn btn-primary btn-sm"
+                        className="btn btn-secondary btn-sm"
                         onClick={() => downloadPayslipPDF(entry, emp)}
                       >
-                        <Download size={13} strokeWidth={1.6} />
+                        <Download size={14} strokeWidth={1.5} />
                         PDF
                       </button>
                     )}
@@ -713,7 +709,7 @@ export const PayrollView: React.FC = () => {
                 {formatMonthLabel(editTarget.month)})
               </h3>
               <button className="btn-icon" onClick={() => setEditTarget(null)} aria-label="Close">
-                <X size={16} strokeWidth={1.6} />
+                <X size={16} strokeWidth={1.5} />
               </button>
             </div>
             <form onSubmit={handleSavePayrollEdit}>
@@ -832,7 +828,7 @@ export const PayrollView: React.FC = () => {
 
       <ConfirmModal
         open={confirmMarkPaid}
-        title="Mark month paid?"
+        title="Mark month paid"
         description={`Set all ${monthEntries.length} payroll slips for ${formatMonthLabel(
           selectedMonth
         )} to Paid.`}

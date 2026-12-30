@@ -12,11 +12,11 @@ export const ToastContainer: React.FC = () => {
       {toasts.map((t) => {
         const icon =
           t.type === 'success' ? (
-            <CheckCircle2 size={16} strokeWidth={1.6} color="var(--ps-accent)" />
+            <CheckCircle2 size={16} strokeWidth={1.5} color="var(--ps-accent)" />
           ) : t.type === 'error' ? (
-            <XCircle size={16} strokeWidth={1.6} color="var(--ps-red)" />
+            <XCircle size={16} strokeWidth={1.5} color="var(--ps-red)" />
           ) : (
-            <Info size={16} strokeWidth={1.6} color="var(--ps-blue)" />
+            <Info size={16} strokeWidth={1.5} color="var(--ps-blue)" />
           );
 
         return (
@@ -28,20 +28,20 @@ export const ToastContainer: React.FC = () => {
                 t.type === 'success'
                   ? 'var(--ps-accent-border)'
                   : t.type === 'error'
-                  ? 'rgba(255, 92, 92, 0.4)'
+                  ? 'rgba(229, 72, 77, 0.35)'
                   : 'var(--ps-border)'
               }`,
-              borderRadius: 10,
-              padding: '12px 14px',
+              borderRadius: 8,
+              padding: '12px 16px',
               display: 'flex',
               alignItems: 'flex-start',
-              gap: 10,
-              boxShadow: '0 12px 32px rgba(0, 0, 0, 0.72)',
+              gap: 12,
+              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.56)',
             }}
           >
             <div style={{ marginTop: 2, flexShrink: 0 }}>{icon}</div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontWeight: 600, fontSize: 13, color: '#ffffff' }}>
+              <div style={{ fontWeight: 500, fontSize: 13.5, color: '#ffffff' }}>
                 {t.title}
               </div>
               {t.description && (
@@ -49,7 +49,7 @@ export const ToastContainer: React.FC = () => {
                   style={{
                     fontSize: 12,
                     color: 'var(--ps-text-muted)',
-                    marginTop: 2,
+                    marginTop: 4,
                   }}
                 >
                   {t.description}
@@ -63,11 +63,11 @@ export const ToastContainer: React.FC = () => {
                 border: 'none',
                 color: 'var(--ps-text-dim)',
                 cursor: 'pointer',
-                padding: 2,
+                padding: 4,
               }}
               aria-label="Dismiss"
             >
-              <X size={14} strokeWidth={1.6} />
+              <X size={16} strokeWidth={1.5} />
             </button>
           </div>
         );

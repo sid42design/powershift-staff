@@ -53,7 +53,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
             <h3 className="modal-title">
               Payslip · {formatMonthLabel(entry.month)}
             </h3>
-            <div style={{ fontSize: 12, color: 'var(--ps-text-muted)', marginTop: 2 }}>
+            <div style={{ fontSize: 12, color: 'var(--ps-text-muted)', marginTop: 4 }}>
               {staff.name} ({staff.id}) · {entry.paymentStatus}
             </div>
           </div>
@@ -62,30 +62,30 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
               className="btn btn-secondary btn-sm"
               onClick={() => window.print()}
             >
-              <Printer size={15} strokeWidth={1.6} />
+              <Printer size={16} strokeWidth={1.5} />
               Print
             </button>
             <button
               className="btn btn-primary btn-sm"
               onClick={() => downloadPayslipPDF(entry, staff)}
             >
-              <Download size={15} strokeWidth={1.6} />
+              <Download size={16} strokeWidth={1.5} />
               Download PDF
             </button>
             <button className="btn-icon" onClick={onClose} aria-label="Close">
-              <X size={16} strokeWidth={1.6} />
+              <X size={16} strokeWidth={1.5} />
             </button>
           </div>
         </div>
 
-        <div className="modal-body" style={{ backgroundColor: '#050505', padding: 24 }}>
+        <div className="modal-body" style={{ backgroundColor: '#060608', padding: 20 }}>
           {/* Full Dark Mode On-Screen Slip (prints black-on-white via @media print) */}
           <div
             className="payslip-paper"
             style={{
-              backgroundColor: '#0b0b0b',
+              backgroundColor: 'var(--ps-bg-band)',
               color: '#e1e1e1',
-              borderRadius: 10,
+              borderRadius: 12,
               overflow: 'hidden',
               border: '1px solid var(--ps-hairline)',
             }}
@@ -94,8 +94,8 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
             <div
               className="payslip-print-header"
               style={{
-                backgroundColor: '#050505',
-                borderTop: '3px solid #bce13a',
+                backgroundColor: 'var(--ps-bg-subtle)',
+                borderTop: '2px solid #bce13a',
                 borderBottom: '1px solid var(--ps-hairline)',
                 padding: '20px 24px',
                 display: 'flex',
@@ -106,21 +106,21 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
               }}
             >
               <div>
-                <PowershiftLogo height={22} variant="dark-ui" accentMark={true} />
+                <PowershiftLogo height={20} variant="dark-ui" accentMark={true} />
                 <div
                   style={{
-                    fontSize: 12.5,
-                    fontWeight: 600,
+                    fontSize: 13,
+                    fontWeight: 500,
                     color: '#ffffff',
-                    marginTop: 10,
+                    marginTop: 12,
                   }}
                 >
                   Powershift Private Limited
                 </div>
-                <div style={{ fontSize: 11.5, color: 'var(--ps-text-muted)', marginTop: 2 }}>
+                <div style={{ fontSize: 12, color: 'var(--ps-text-muted)', marginTop: 4 }}>
                   No 301, 3rd floor, Prestige eva mall, Brigade Road, Bengaluru, Karnataka, India – 560025
                 </div>
-                <div style={{ fontSize: 11.5, color: 'var(--ps-text-dim)', marginTop: 2 }}>
+                <div style={{ fontSize: 12, color: 'var(--ps-text-dim)', marginTop: 2 }}>
                   care@powershift.in · powershift.in
                 </div>
               </div>
@@ -129,7 +129,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                   className="font-accent payslip-print-accent"
                   style={{
                     fontSize: 12,
-                    fontWeight: 600,
+                    fontWeight: 500,
                     color: '#bce13a',
                   }}
                 >
@@ -137,28 +137,19 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                 </div>
                 <div
                   className="font-accent"
-                  style={{ fontSize: 20, fontWeight: 600, color: '#ffffff', marginTop: 2 }}
+                  style={{ fontSize: 20, fontWeight: 500, color: '#ffffff', marginTop: 4 }}
                 >
                   {formatMonthLabel(entry.month)}
                 </div>
-                <div style={{ fontSize: 11.5, color: 'var(--ps-text-muted)', marginTop: 4 }}>
+                <div className="tabular-nums" style={{ fontSize: 12, color: 'var(--ps-text-muted)', marginTop: 4 }}>
                   {entry.id} · {entry.paymentStatus}
                 </div>
               </div>
             </div>
 
-            <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
-              {/* Employee Metadata Grid (hairline-bounded, no box) */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                  gap: '10px 28px',
-                  paddingBottom: 16,
-                  borderBottom: '1px solid var(--ps-hairline)',
-                  fontSize: 12.5,
-                }}
-              >
+            <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+              {/* Employee Metadata Grid (2 balanced columns on desktop, 1 on mobile) */}
+              <div className="payslip-meta-grid">
                 {[
                   ['Employee name', staff.name],
                   ['Employee ID', staff.id],
@@ -171,12 +162,12 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                 ].map(([label, val]) => (
                   <div
                     key={label}
-                    style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}
+                    style={{ display: 'flex', justifyContent: 'space-between', gap: 16 }}
                   >
                     <span style={{ color: 'var(--ps-text-muted)' }}>{label}</span>
-                    <strong className="tabular-nums" style={{ color: '#ffffff', fontWeight: 600 }}>
+                    <span className="tabular-nums" style={{ color: '#ffffff', fontWeight: 500, textAlign: 'right' }}>
                       {val}
-                    </strong>
+                    </span>
                   </div>
                 ))}
               </div>
@@ -198,12 +189,12 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                   ['LOP days', entry.lopDays],
                 ].map(([lbl, val]) => (
                   <div key={String(lbl)}>
-                    <div style={{ fontSize: 11.5, color: 'var(--ps-text-muted)' }}>
+                    <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
                       {lbl}
                     </div>
                     <div
                       className="font-accent tabular-nums"
-                      style={{ fontSize: 17, fontWeight: 600, color: '#ffffff', marginTop: 2 }}
+                      style={{ fontSize: 18, fontWeight: 500, color: '#ffffff', marginTop: 4 }}
                     >
                       {val}
                     </div>
@@ -216,7 +207,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                 style={{
                   display: 'grid',
                   gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-                  gap: 28,
+                  gap: 24,
                 }}
               >
                 <div>
@@ -226,7 +217,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                       paddingBottom: 8,
                       borderBottom: '1px solid var(--ps-border)',
                       fontSize: 12,
-                      fontWeight: 600,
+                      fontWeight: 500,
                       color: 'var(--ps-accent)',
                       display: 'flex',
                       justifyContent: 'space-between',
@@ -243,7 +234,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                         justifyContent: 'space-between',
                         padding: '8px 0',
                         borderBottom: '1px solid var(--ps-hairline)',
-                        fontSize: 12.5,
+                        fontSize: 13,
                       }}
                     >
                       <span style={{ color: 'var(--ps-text-muted)' }}>{row.label}</span>
@@ -254,11 +245,11 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                   ))}
                   <div
                     style={{
-                      paddingTop: 10,
+                      paddingTop: 12,
                       display: 'flex',
                       justifyContent: 'space-between',
-                      fontSize: 13,
-                      fontWeight: 600,
+                      fontSize: 13.5,
+                      fontWeight: 500,
                       color: '#ffffff',
                     }}
                   >
@@ -274,7 +265,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                       paddingBottom: 8,
                       borderBottom: '1px solid var(--ps-border)',
                       fontSize: 12,
-                      fontWeight: 600,
+                      fontWeight: 500,
                       color: 'var(--ps-red)',
                       display: 'flex',
                       justifyContent: 'space-between',
@@ -291,7 +282,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                         justifyContent: 'space-between',
                         padding: '8px 0',
                         borderBottom: '1px solid var(--ps-hairline)',
-                        fontSize: 12.5,
+                        fontSize: 13,
                       }}
                     >
                       <span style={{ color: 'var(--ps-text-muted)' }}>{row.label}</span>
@@ -302,11 +293,11 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                   ))}
                   <div
                     style={{
-                      paddingTop: 10,
+                      paddingTop: 12,
                       display: 'flex',
                       justifyContent: 'space-between',
-                      fontSize: 13,
-                      fontWeight: 600,
+                      fontSize: 13.5,
+                      fontWeight: 500,
                       color: '#ffffff',
                     }}
                   >
@@ -336,13 +327,13 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                     className="font-accent"
                     style={{
                       fontSize: 12,
-                      fontWeight: 600,
+                      fontWeight: 500,
                       color: 'var(--ps-text-muted)',
                     }}
                   >
                     Net payable salary
                   </div>
-                  <div style={{ fontSize: 12.5, color: '#ffffff', marginTop: 4 }}>
+                  <div style={{ fontSize: 13, color: '#ffffff', marginTop: 4 }}>
                     {numberToIndianWords(entry.netPay)}
                   </div>
                   {entry.notes && (
@@ -355,7 +346,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                   className="font-accent tabular-nums payslip-print-accent"
                   style={{
                     fontSize: 28,
-                    fontWeight: 600,
+                    fontWeight: 500,
                     color: '#bce13a',
                   }}
                 >
@@ -365,7 +356,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
               <div
                 style={{
-                  fontSize: 11.5,
+                  fontSize: 12,
                   color: 'var(--ps-text-dim)',
                   display: 'flex',
                   justifyContent: 'space-between',

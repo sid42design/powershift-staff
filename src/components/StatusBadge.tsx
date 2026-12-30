@@ -15,35 +15,40 @@ type AnyStatus =
   | 'Inactive';
 
 export const StatusBadge: React.FC<{ status: AnyStatus }> = ({ status }) => {
-  let cls = 'badge-neutral';
+  let cls = 'status-neutral';
   switch (status) {
     case 'Present':
     case 'Approved':
     case 'Paid':
     case 'Active':
-      cls = 'badge-green';
+      cls = 'status-green';
       break;
     case 'Late':
     case 'Half Day':
     case 'Pending':
     case 'Draft':
     case 'Regional':
-      cls = 'badge-amber';
+      cls = 'status-amber';
       break;
     case 'Absent':
     case 'Rejected':
     case 'Inactive':
-      cls = 'badge-red';
+      cls = 'status-red';
       break;
     case 'On Leave':
     case 'Processed':
     case 'National':
-      cls = 'badge-blue';
+      cls = 'status-blue';
       break;
     case 'Holiday':
     case 'Company':
-      cls = 'badge-accent-soft';
+      cls = 'status-accent';
       break;
   }
-  return <span className={`badge ${cls}`}>{status}</span>;
+  return (
+    <span className={`status-inline ${cls}`}>
+      <span className="status-inline-dot" aria-hidden="true" />
+      <span>{status}</span>
+    </span>
+  );
 };

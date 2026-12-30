@@ -26,7 +26,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
     <div className="modal-backdrop" role="dialog" aria-modal="true">
       <div className="modal-card" style={{ maxWidth: 440 }}>
         <div className="modal-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div
               style={{
                 width: 32,
@@ -39,12 +39,12 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
                 color: danger ? 'var(--ps-red)' : 'var(--ps-accent)',
               }}
             >
-              <AlertTriangle size={16} strokeWidth={1.6} />
+              <AlertTriangle size={16} strokeWidth={1.5} />
             </div>
             <h3 className="modal-title">{title}</h3>
           </div>
           <button className="btn-icon" onClick={onCancel} aria-label="Close">
-            <X size={16} strokeWidth={1.6} />
+            <X size={16} strokeWidth={1.5} />
           </button>
         </div>
         <div className="modal-body">

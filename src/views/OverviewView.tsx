@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
+  Check,
   Download,
   LogIn,
   LogOut as LogOutIcon,
   X,
-  Check,
 } from 'lucide-react';
 import type { NavTab } from '../components/Layout';
 import { PayslipModal } from '../components/PayslipModal';
@@ -27,6 +27,19 @@ import { downloadPayslipPDF } from '../utils/payslipPdf';
 
 interface OverviewViewProps {
   onNavigate: (tab: NavTab) => void;
+}
+
+function toDayMinutes(time24?: string): number {
+  if (!time24) return 0;
+  const [h, m] = time24.split(':').map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return 0;
+  return Math.max(0, Math.min(1440, h * 60 + m));
+}
+
+function formatDayMonth(dateStr: string): string {
+  const d = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
 }
 
 export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
@@ -90,20 +103,30 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
   const monthPayroll = payroll.filter((p) => p.month === currentMonth);
   const monthNetTotal = monthPayroll.reduce((sum, p) => sum + p.netPay, 0);
 
-  const presentToday = activeStaff.filter((s) => {
-    const st = todayRecordsMap.get(s.id)?.status;
-    return st === 'Present' || st === 'Late' || st === 'Half Day';
-  }).length;
-  const onLeaveToday = activeStaff.filter(
-    (s) => todayRecordsMap.get(s.id)?.status === 'On Leave'
-  ).length;
+  const statusBreakdown = activeStaff.reduce(
+    (acc, member) => {
+      const st = todayRecordsMap.get(member.id)?.status;
+      if (st === 'Present') acc.present++;
+      else if (st === 'Late' || st === 'Half Day') acc.partial++;
+      else if (st === 'On Leave') acc.onLeave++;
+      else acc.unmarked++;
+      return acc;
+    },
+    { present: 0, partial: 0, onLeave: 0, unmarked: 0 }
+  );
+  const presentToday = statusBreakdown.present + statusBreakdown.partial;
+  const totalTeam = Math.max(1, activeStaff.length);
 
-  const liveClockStr = now.toLocaleTimeString('en-IN', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: true,
-  });
+  const liveClockStr = now
+    .toLocaleTimeString('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    })
+    .toUpperCase();
+
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
   if (!isAdmin) {
     // STAFF OVERVIEW
@@ -122,189 +145,222 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
               onClick={() => onNavigate('leave')}
             >
               Request leave
-              <ArrowRight size={14} strokeWidth={1.6} />
+              <ArrowRight size={16} strokeWidth={1.5} />
             </button>
           </div>
         </div>
 
-        {/* Distinct Shift Console Band (Supports multiple clock-ins & clock-outs per day) */}
-        <section className="shift-console-band" aria-label="Daily attendance clock">
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 18,
-            }}
-          >
-            <div>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  fontSize: 12.5,
-                  fontWeight: 600,
-                  color: 'var(--ps-accent)',
-                }}
-              >
-                <span
+        <div className="overview-top-stack">
+          {/* Shift Console Band (Supports multiple clock-ins & clock-outs per day) */}
+          <section className="shift-console-band" aria-label="Daily attendance clock">
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 16,
+              }}
+            >
+              <div>
+                <div
                   style={{
-                    width: 7,
-                    height: 7,
-                    borderRadius: '50%',
-                    backgroundColor: myActiveNow ? 'var(--ps-accent)' : 'var(--ps-text-dim)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    fontSize: 12.5,
+                    fontWeight: 500,
+                    color: myActiveNow ? 'var(--ps-accent)' : 'var(--ps-text-muted)',
                   }}
-                />
-                <span>
-                  {myActiveNow
-                    ? 'Active shift session'
-                    : myTodaySessions.length > 0
-                    ? `Clocked out · ${myTodaySessions.length} session${
-                        myTodaySessions.length === 1 ? '' : 's'
-                      } today`
-                    : `Today · ${formatDate(todayISO)}`}
-                </span>
-              </div>
-
-              <div
-                className="font-accent tabular-nums"
-                style={{
-                  fontSize: 36,
-                  fontWeight: 600,
-                  color: '#ffffff',
-                  marginTop: 6,
-                  lineHeight: 1.08,
-                  letterSpacing: '-0.02em',
-                }}
-              >
-                {liveClockStr}
-              </div>
-
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: 10,
-                  marginTop: 10,
-                  fontSize: 13,
-                  color: 'var(--ps-text-muted)',
-                }}
-              >
-                {todayHoliday ? (
-                  <StatusBadge status="Holiday" />
-                ) : myTodayRecord ? (
-                  <StatusBadge status={myTodayRecord.status} />
-                ) : (
-                  <span className="badge badge-neutral">Not clocked in</span>
-                )}
-
-                {myTodayWorked !== '—' && (
-                  <span className="tabular-nums">
-                    Total logged: <strong style={{ color: '#fff' }}>{myTodayWorked}</strong>
+                >
+                  <span className={`live-dot ${myActiveNow ? '' : 'idle'}`} />
+                  <span>
+                    {myActiveNow
+                      ? 'Active shift session'
+                      : myTodaySessions.length > 0
+                      ? `Clocked out · ${myTodaySessions.length} session${
+                          myTodaySessions.length === 1 ? '' : 's'
+                        } today`
+                      : `Today · ${formatDate(todayISO)}`}
                   </span>
-                )}
-                {todayHoliday && <span>{todayHoliday.name}</span>}
+                </div>
+
+                <div
+                  className="font-accent tabular-nums"
+                  style={{
+                    fontSize: 32,
+                    fontWeight: 500,
+                    color: '#ffffff',
+                    marginTop: 8,
+                    lineHeight: 1.1,
+                  }}
+                >
+                  {liveClockStr}
+                </div>
+
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: 12,
+                    marginTop: 12,
+                    fontSize: 13,
+                    color: 'var(--ps-text-muted)',
+                  }}
+                >
+                  {todayHoliday ? (
+                    <StatusBadge status="Holiday" />
+                  ) : myTodayRecord ? (
+                    <StatusBadge status={myTodayRecord.status} />
+                  ) : (
+                    <span className="status-inline status-neutral">
+                      <span className="status-inline-dot" aria-hidden="true" />
+                      <span>Not clocked in</span>
+                    </span>
+                  )}
+
+                  {myTodayWorked !== '—' && (
+                    <span className="tabular-nums">
+                      Total logged{' '}
+                      <span style={{ color: '#ffffff', fontWeight: 500 }}>
+                        {myTodayWorked}
+                      </span>
+                    </span>
+                  )}
+                  {todayHoliday && <span>{todayHoliday.name}</span>}
+                </div>
               </div>
-            </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              {myActiveNow ? (
-                <button
-                  className="btn btn-primary"
-                  onClick={() => clockOut(currentUser.id)}
-                >
-                  <LogOutIcon size={16} strokeWidth={1.6} />
-                  Clock out
-                </button>
-              ) : (
-                <button
-                  className="btn btn-primary"
-                  onClick={() => clockIn(currentUser.id)}
-                >
-                  <LogIn size={16} strokeWidth={1.6} />
-                  {myTodaySessions.length > 0 ? 'Clock in again' : 'Clock in'}
-                </button>
-              )}
-            </div>
-          </div>
-
-          {myTodaySessions.length > 0 && (
-            <div className="session-list">
-              {myTodaySessions.map((sess, idx) => {
-                const isOpen = !sess.checkOut;
-                return (
-                  <span
-                    key={`${sess.checkIn}-${idx}`}
-                    className={`session-pill tabular-nums ${isOpen ? 'active' : ''}`}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                {myActiveNow ? (
+                  <button
+                    className="btn btn-primary"
+                    onClick={() => clockOut(currentUser.id)}
                   >
-                    <span style={{ color: isOpen ? 'var(--ps-accent)' : 'var(--ps-text-muted)' }}>
-                      #{idx + 1}
-                    </span>
-                    <span>
-                      {formatTime12(sess.checkIn)} –{' '}
-                      {sess.checkOut ? formatTime12(sess.checkOut) : 'Active'}
-                    </span>
-                  </span>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        {/* Distinct KPI Summary Band */}
-        <section className="section-band" aria-label="Monthly summary" style={{ marginTop: -28 }}>
-          <div className="metric-strip">
-            <div className="metric-cell">
-              <div className="metric-label">{formatMonthLabel(currentMonth)}</div>
-              <div className="metric-value tabular-nums">{myPresentCount} days</div>
-              <div className="metric-sub">
-                {myLateCount} late arrival{myLateCount === 1 ? '' : 's'}
+                    <LogOutIcon size={16} strokeWidth={1.5} />
+                    Clock out
+                  </button>
+                ) : (
+                  <button
+                    className="btn btn-primary"
+                    onClick={() => clockIn(currentUser.id)}
+                  >
+                    <LogIn size={16} strokeWidth={1.5} />
+                    {myTodaySessions.length > 0 ? 'Clock in again' : 'Clock in'}
+                  </button>
+                )}
               </div>
             </div>
 
-            <div className="metric-cell">
-              <div className="metric-label">Casual leave</div>
-              <div className="metric-value tabular-nums">
-                {currentUser.leaveBalances.casual} days
-              </div>
-              <div className="metric-sub">Available balance</div>
-            </div>
+            {myTodaySessions.length > 0 && (
+              <>
+                <div className="session-list">
+                  {myTodaySessions.map((sess, idx) => {
+                    const isOpen = !sess.checkOut;
+                    return (
+                      <span
+                        key={`${sess.checkIn}-${idx}`}
+                        className={`session-pill tabular-nums ${isOpen ? 'active' : ''}`}
+                      >
+                        <span style={{ color: isOpen ? 'var(--ps-accent)' : 'var(--ps-text-muted)' }}>
+                          #{idx + 1}
+                        </span>
+                        <span>
+                          {formatTime12(sess.checkIn)} –{' '}
+                          {sess.checkOut ? formatTime12(sess.checkOut) : 'Active'}
+                        </span>
+                      </span>
+                    );
+                  })}
+                </div>
 
-            <div className="metric-cell">
-              <div className="metric-label">Sick &amp; earned</div>
-              <div className="metric-value tabular-nums">
-                {currentUser.leaveBalances.sick} SL · {currentUser.leaveBalances.earned} EL
-              </div>
-              <div className="metric-sub">
-                {currentUser.leaveBalances.sick + currentUser.leaveBalances.earned} days remaining
-              </div>
-            </div>
+                {/* Proportional 24h Intraday Shift Timeline */}
+                <div className="shift-timeline-wrap" aria-label="Intraday session timeline">
+                  <div className="shift-timeline-track">
+                    {myTodaySessions.map((sess, idx) => {
+                      const startMin = toDayMinutes(sess.checkIn);
+                      const endMin = sess.checkOut
+                        ? Math.max(startMin, toDayMinutes(sess.checkOut))
+                        : Math.max(startMin, nowMinutes);
+                      const leftPct = (startMin / 1440) * 100;
+                      const widthPct = Math.max(1.2, ((endMin - startMin) / 1440) * 100);
+                      return (
+                        <div
+                          key={`seg-${sess.checkIn}-${idx}`}
+                          className={`shift-timeline-seg ${!sess.checkOut ? 'open' : ''}`}
+                          style={{
+                            left: `${leftPct.toFixed(2)}%`,
+                            width: `${Math.min(100 - leftPct, widthPct).toFixed(2)}%`,
+                          }}
+                          title={`Session #${idx + 1}: ${formatTime12(sess.checkIn)} – ${
+                            sess.checkOut ? formatTime12(sess.checkOut) : 'Active'
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
+                  <div className="shift-timeline-ticks tabular-nums">
+                    <span>12 AM</span>
+                    <span>06 AM</span>
+                    <span>12 PM</span>
+                    <span>06 PM</span>
+                    <span>12 AM</span>
+                  </div>
+                </div>
+              </>
+            )}
+          </section>
 
-            <div className="metric-cell">
-              <div className="metric-label">Latest net pay</div>
-              <div className="metric-value tabular-nums">
-                {myLatestSlip ? formatINR(myLatestSlip.netPay) : '—'}
+          {/* Distinct KPI Summary Band */}
+          <section className="section-band" aria-label="Monthly summary">
+            <div className="metric-strip">
+              <div className="metric-cell">
+                <div className="metric-label">{formatMonthLabel(currentMonth)}</div>
+                <div className="metric-value tabular-nums">{myPresentCount} days</div>
+                <div className="metric-sub">
+                  {myLateCount} late arrival{myLateCount === 1 ? '' : 's'}
+                </div>
               </div>
-              <div className="metric-sub">
-                {myLatestSlip
-                  ? `${formatMonthLabel(myLatestSlip.month)} · ${myLatestSlip.paymentStatus}`
-                  : 'No payslip issued'}
+
+              <div className="metric-cell">
+                <div className="metric-label">Casual leave</div>
+                <div className="metric-value tabular-nums">
+                  {currentUser.leaveBalances.casual} days
+                </div>
+                <div className="metric-sub">Available balance</div>
+              </div>
+
+              <div className="metric-cell">
+                <div className="metric-label">Sick &amp; earned</div>
+                <div className="metric-value tabular-nums">
+                  {currentUser.leaveBalances.sick + currentUser.leaveBalances.earned} days
+                </div>
+                <div className="metric-sub tabular-nums">
+                  {currentUser.leaveBalances.sick} SL · {currentUser.leaveBalances.earned} EL remaining
+                </div>
+              </div>
+
+              <div className="metric-cell">
+                <div className="metric-label">Latest net pay</div>
+                <div className="metric-value tabular-nums">
+                  {myLatestSlip ? formatINR(myLatestSlip.netPay) : '—'}
+                </div>
+                <div className="metric-sub">
+                  {myLatestSlip
+                    ? `${formatMonthLabel(myLatestSlip.month)} · ${myLatestSlip.paymentStatus}`
+                    : 'No payslip issued'}
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
 
         {/* Distinct Content Sections Split */}
         <div className="split-columns">
           <section className="section-block">
             <div className="section-head">
-              <h2 className="section-title">
-                <span className="section-dot" />
-                Recent attendance
-              </h2>
+              <h2 className="section-title">Recent attendance</h2>
               <button
                 className="btn btn-ghost btn-sm"
                 onClick={() => onNavigate('attendance')}
@@ -332,13 +388,19 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                       const sess = getRecordSessions(rec);
                       return (
                         <tr key={rec.id}>
-                          <td className="tabular-nums" style={{ color: '#fff', fontWeight: 500 }}>
+                          <td
+                            className="tabular-nums"
+                            style={{ color: '#fff', fontWeight: 500, whiteSpace: 'nowrap' }}
+                          >
                             {formatDate(rec.date)}
                           </td>
                           <td className="tabular-nums" style={{ color: 'var(--ps-text-muted)', fontSize: 12.5 }}>
                             {sess.length > 0 ? formatSessionsSummary(rec) : rec.notes || '—'}
                           </td>
-                          <td className="tabular-nums" style={{ color: '#fff' }}>
+                          <td
+                            className="tabular-nums"
+                            style={{ color: '#fff', whiteSpace: 'nowrap' }}
+                          >
                             {calcRecordDuration(rec)}
                           </td>
                           <td>
@@ -362,12 +424,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                   return (
                     <div key={rec.id} className="mobile-row-item">
                       <div className="mobile-row-top">
-                        <strong className="tabular-nums" style={{ color: '#fff' }}>
+                        <span className="tabular-nums" style={{ color: '#fff', fontWeight: 500 }}>
                           {formatDate(rec.date)}
-                        </strong>
+                        </span>
                         <StatusBadge status={rec.status} />
                       </div>
-                      <div style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
+                      <div className="tabular-nums" style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
                         {sess.length > 0 ? formatSessionsSummary(rec) : rec.notes || 'No punches'}
                       </div>
                       {calcRecordDuration(rec) !== '—' && (
@@ -390,7 +452,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
               <section className="section-block">
                 <div className="section-head">
                   <h2 className="section-title">
-                    <span className="section-dot" />
                     Latest payslip · {formatMonthLabel(myLatestSlip.month)}
                   </h2>
                   <StatusBadge status={myLatestSlip.paymentStatus} />
@@ -407,30 +468,30 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                 >
                   <div>
                     <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>Gross</div>
-                    <div className="font-accent tabular-nums" style={{ fontSize: 16, fontWeight: 600, color: '#fff', marginTop: 2 }}>
+                    <div className="font-accent tabular-nums" style={{ fontSize: 16, fontWeight: 500, color: '#fff', marginTop: 4 }}>
                       {formatINR(myLatestSlip.grossEarnings)}
                     </div>
                   </div>
                   <div>
                     <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>Deductions</div>
-                    <div className="font-accent tabular-nums" style={{ fontSize: 16, fontWeight: 600, color: 'var(--ps-red)', marginTop: 2 }}>
+                    <div className="font-accent tabular-nums" style={{ fontSize: 16, fontWeight: 500, color: 'var(--ps-red)', marginTop: 4 }}>
                       −{formatINR(myLatestSlip.totalDeductions)}
                     </div>
                   </div>
                   <div>
                     <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>Net pay</div>
-                    <div className="font-accent tabular-nums" style={{ fontSize: 16, fontWeight: 600, color: 'var(--ps-accent)', marginTop: 2 }}>
+                    <div className="font-accent tabular-nums" style={{ fontSize: 16, fontWeight: 500, color: 'var(--ps-accent)', marginTop: 4 }}>
                       {formatINR(myLatestSlip.netPay)}
                     </div>
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: 10, paddingTop: 14, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: 8, paddingTop: 16, flexWrap: 'wrap' }}>
                   <button
                     className="btn btn-primary btn-sm"
                     onClick={() => downloadPayslipPDF(myLatestSlip, currentUser)}
                   >
-                    <Download size={14} strokeWidth={1.6} />
+                    <Download size={14} strokeWidth={1.5} />
                     Download PDF
                   </button>
                   <button
@@ -445,10 +506,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
 
             <section className="section-block">
               <div className="section-head">
-                <h2 className="section-title">
-                  <span className="section-dot" />
-                  Upcoming holidays
-                </h2>
+                <h2 className="section-title">Upcoming holidays</h2>
                 <button
                   className="btn btn-ghost btn-sm"
                   onClick={() => onNavigate('holidays')}
@@ -474,10 +532,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                       }}
                     >
                       <div>
-                        <div style={{ fontWeight: 600, fontSize: 13.5, color: '#fff' }}>
+                        <div style={{ fontWeight: 500, fontSize: 13.5, color: '#fff' }}>
                           {h.name}
                         </div>
-                        <div className="tabular-nums" style={{ fontSize: 12, color: 'var(--ps-text-muted)', marginTop: 2 }}>
+                        <div className="tabular-nums" style={{ fontSize: 12, color: 'var(--ps-text-muted)', marginTop: 4 }}>
                           {formatDate(h.date)} · {h.location}
                         </div>
                       </div>
@@ -521,7 +579,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
             onClick={() => onNavigate('payroll')}
           >
             Run payroll
-            <ArrowRight size={14} strokeWidth={1.6} />
+            <ArrowRight size={14} strokeWidth={1.5} />
           </button>
         </div>
       </div>
@@ -533,7 +591,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
             <div className="metric-label">Active team</div>
             <div className="metric-value tabular-nums">{activeStaff.length}</div>
             <div className="metric-sub">
-              {presentToday} clocked in · {onLeaveToday} on leave
+              {presentToday} clocked in · {statusBreakdown.onLeave} on leave
             </div>
           </div>
 
@@ -555,12 +613,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
 
           <div className="metric-cell">
             <div className="metric-label">Next holiday</div>
-            <div className="metric-value" style={{ fontSize: 18 }}>
-              {upcomingHolidays[0]?.name ?? 'None'}
+            <div className="metric-value tabular-nums">
+              {upcomingHolidays[0] ? formatDayMonth(upcomingHolidays[0].date) : '—'}
             </div>
             <div className="metric-sub">
               {upcomingHolidays[0]
-                ? `${formatDate(upcomingHolidays[0].date)} · ${upcomingHolidays[0].location}`
+                ? `${upcomingHolidays[0].name} · ${upcomingHolidays[0].location}`
                 : 'Add dates in Holidays'}
             </div>
           </div>
@@ -572,7 +630,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
         <section className="section-block">
           <div className="section-head">
             <h2 className="section-title">
-              <span className="section-dot" />
               Today&apos;s attendance · {formatDate(todayISO)}
             </h2>
             <button
@@ -581,6 +638,48 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
             >
               Manage logs
             </button>
+          </div>
+
+          {/* Proportional Team Attendance Ratio Moment */}
+          <div className="roster-ratio-bar" aria-hidden="true">
+            {statusBreakdown.present > 0 && (
+              <div
+                style={{
+                  width: `${(statusBreakdown.present / totalTeam) * 100}%`,
+                  backgroundColor: 'var(--ps-green)',
+                }}
+              />
+            )}
+            {statusBreakdown.partial > 0 && (
+              <div
+                style={{
+                  width: `${(statusBreakdown.partial / totalTeam) * 100}%`,
+                  backgroundColor: 'var(--ps-amber)',
+                }}
+              />
+            )}
+            {statusBreakdown.onLeave > 0 && (
+              <div
+                style={{
+                  width: `${(statusBreakdown.onLeave / totalTeam) * 100}%`,
+                  backgroundColor: 'var(--ps-blue)',
+                }}
+              />
+            )}
+            {statusBreakdown.unmarked > 0 && (
+              <div
+                style={{
+                  width: `${(statusBreakdown.unmarked / totalTeam) * 100}%`,
+                  backgroundColor: 'rgba(255, 255, 255, 0.14)',
+                }}
+              />
+            )}
+          </div>
+          <div className="roster-ratio-legend tabular-nums">
+            <span>{statusBreakdown.present} present</span>
+            {statusBreakdown.partial > 0 && <span>{statusBreakdown.partial} late / half day</span>}
+            {statusBreakdown.onLeave > 0 && <span>{statusBreakdown.onLeave} on leave</span>}
+            {statusBreakdown.unmarked > 0 && <span>{statusBreakdown.unmarked} not clocked in</span>}
           </div>
 
           <div className="table-wrap desktop-table-only">
@@ -599,7 +698,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                   return (
                     <tr key={member.id}>
                       <td>
-                        <div style={{ fontWeight: 600, color: '#fff' }}>{member.name}</div>
+                        <div style={{ fontWeight: 500, color: '#fff' }}>{member.name}</div>
                         <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
                           {member.department}
                         </div>
@@ -613,7 +712,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                         ) : todayHoliday ? (
                           <StatusBadge status="Holiday" />
                         ) : (
-                          <span className="badge badge-neutral">Not clocked in</span>
+                          <span className="status-inline status-neutral">
+                            <span className="status-inline-dot" aria-hidden="true" />
+                            <span>Not clocked in</span>
+                          </span>
                         )}
                       </td>
                     </tr>
@@ -632,7 +734,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                 <div key={member.id} className="mobile-row-item">
                   <div className="mobile-row-top">
                     <div>
-                      <div style={{ fontWeight: 600, color: '#fff' }}>{member.name}</div>
+                      <div style={{ fontWeight: 500, color: '#fff' }}>{member.name}</div>
                       <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
                         {member.department}
                       </div>
@@ -642,7 +744,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                     ) : todayHoliday ? (
                       <StatusBadge status="Holiday" />
                     ) : (
-                      <span className="badge badge-neutral">Not clocked in</span>
+                      <span className="status-inline status-neutral">
+                        <span className="status-inline-dot" aria-hidden="true" />
+                        <span>Not clocked in</span>
+                      </span>
                     )}
                   </div>
                   {sess.length > 0 && (
@@ -658,10 +763,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
 
         <section className="section-block split-col-secondary">
           <div className="section-head">
-            <h2 className="section-title">
-              <span className="section-dot" />
-              Pending leave requests
-            </h2>
+            <h2 className="section-title">Pending leave requests</h2>
             <button
               className="btn btn-ghost btn-sm"
               onClick={() => onNavigate('leave')}
@@ -681,7 +783,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                   <div
                     key={req.id}
                     className="hairline-row"
-                    style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+                    style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
                   >
                     <div
                       style={{
@@ -692,7 +794,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                       }}
                     >
                       <div>
-                        <div style={{ fontWeight: 600, color: '#fff' }}>
+                        <div style={{ fontWeight: 500, color: '#fff' }}>
                           {emp?.name ?? req.staffId}{' '}
                           <span style={{ fontWeight: 400, color: 'var(--ps-text-muted)' }}>
                             · {req.type}
@@ -700,7 +802,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                         </div>
                         <div
                           className="tabular-nums"
-                          style={{ fontSize: 12.5, color: 'var(--ps-accent)', marginTop: 2 }}
+                          style={{ fontSize: 12.5, color: 'var(--ps-accent)', marginTop: 4 }}
                         >
                           {formatDate(req.startDate)}
                           {req.endDate !== req.startDate ? ` – ${formatDate(req.endDate)}` : ''} ·{' '}
@@ -714,17 +816,18 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                     </div>
                     <div style={{ display: 'flex', gap: 8 }}>
                       <button
-                        className="btn btn-primary btn-sm"
+                        className="btn btn-secondary btn-sm"
                         onClick={() => reviewLeaveRequest(req.id, 'Approved', 'Approved')}
                       >
-                        <Check size={14} strokeWidth={1.7} />
+                        <Check size={14} strokeWidth={1.5} />
                         Approve
                       </button>
                       <button
-                        className="btn btn-danger btn-sm"
+                        className="btn btn-ghost btn-sm"
+                        style={{ color: 'var(--ps-red)' }}
                         onClick={() => reviewLeaveRequest(req.id, 'Rejected', 'Declined')}
                       >
-                        <X size={14} strokeWidth={1.7} />
+                        <X size={14} strokeWidth={1.5} />
                         Decline
                       </button>
                     </div>

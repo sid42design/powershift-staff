@@ -40,7 +40,7 @@ export const LoginView: React.FC = () => {
     setSuggestedRole(null);
     const res = login(identifier, password, portalRole);
     if (!res.ok) {
-      setError(res.error ?? 'Unable to sign in. Check your credentials and try again.');
+      setError(res.error ?? 'Check your credentials and try again');
       if (res.suggestedRole) {
         setSuggestedRole(res.suggestedRole);
       }
@@ -54,7 +54,7 @@ export const LoginView: React.FC = () => {
     setSuggestedRole(null);
     const res = login(identifier, password, suggestedRole);
     if (!res.ok) {
-      setError(res.error ?? 'Unable to sign in.');
+      setError(res.error ?? 'Unable to sign in');
     }
   };
 
@@ -66,21 +66,20 @@ export const LoginView: React.FC = () => {
       <div className="login-brand-pane">
         <div>
           <div className="desktop-only-logo">
-            <PowershiftLogo height={26} variant="dark-ui" accentMark={true} />
+            <PowershiftLogo height={24} variant="dark-ui" accentMark={true} />
           </div>
           <h1
             className="font-accent"
             style={{
-              margin: '28px 0 0',
+              margin: '32px 0 0',
               fontSize: 32,
-              fontWeight: 600,
-              lineHeight: 1.14,
-              letterSpacing: '-0.03em',
+              fontWeight: 500,
+              lineHeight: 1.15,
               color: '#ffffff',
               maxWidth: 420,
             }}
           >
-            Team attendance, leave, and payroll in one place
+            Shift attendance, leave, and payroll for Powershift
           </h1>
           <p
             style={{
@@ -91,8 +90,8 @@ export const LoginView: React.FC = () => {
               maxWidth: 420,
             }}
           >
-            Clock in and out across multiple shift sessions each day, apply for
-            leave, view company holidays, and download monthly payslips.
+            Log multiple daily work sessions, track leave balances and company
+            holidays, and download monthly salary slips.
           </p>
         </div>
 
@@ -101,9 +100,9 @@ export const LoginView: React.FC = () => {
           <div
             style={{
               fontSize: 12,
-              fontWeight: 600,
-              color: 'var(--ps-accent)',
-              paddingBottom: 10,
+              fontWeight: 500,
+              color: 'var(--ps-text-strong)',
+              paddingBottom: 8,
               borderBottom: '1px solid var(--ps-hairline)',
               display: 'flex',
               justifyContent: 'space-between',
@@ -111,7 +110,7 @@ export const LoginView: React.FC = () => {
             }}
           >
             <span>Quick demo accounts</span>
-            <span style={{ color: 'var(--ps-text-dim)', fontWeight: 500 }}>
+            <span style={{ color: 'var(--ps-text-dim)' }}>
               Password: password123
             </span>
           </div>
@@ -137,23 +136,23 @@ export const LoginView: React.FC = () => {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: 12,
-                    padding: '12px 10px',
+                    padding: '12px 12px',
                     border: 'none',
                     borderBottom: '1px solid var(--ps-hairline)',
                     backgroundColor: isSelected
-                      ? 'rgba(188, 225, 58, 0.08)'
+                      ? 'var(--ps-bg-elevated)'
                       : 'transparent',
                     color: 'var(--ps-text)',
                     cursor: 'pointer',
                     textAlign: 'left',
-                    transition: 'background-color 140ms ease',
+                    transition: 'background-color 140ms var(--ps-ease)',
                   }}
                 >
                   <div style={{ minWidth: 0 }}>
                     <div
                       style={{
                         fontSize: 13.5,
-                        fontWeight: 600,
+                        fontWeight: 500,
                         color: isSelected ? 'var(--ps-accent)' : '#ffffff',
                       }}
                     >
@@ -171,8 +170,8 @@ export const LoginView: React.FC = () => {
                   </div>
                   <span
                     style={{
-                      fontSize: 11.5,
-                      fontWeight: 600,
+                      fontSize: 12,
+                      fontWeight: 500,
                       color:
                         member.role === 'admin'
                           ? 'var(--ps-accent)'
@@ -197,40 +196,39 @@ export const LoginView: React.FC = () => {
       <div className="login-form-pane">
         <div style={{ width: '100%', maxWidth: 380 }}>
           <div className="mobile-only-brand">
-            <PowershiftLogo height={22} variant="dark-ui" accentMark={true} />
+            <PowershiftLogo height={20} variant="dark-ui" accentMark={true} />
             <span style={{ fontSize: 12, color: 'var(--ps-text-muted)', fontWeight: 500 }}>
               Team Ops
             </span>
           </div>
 
-          <div style={{ marginBottom: 22 }}>
+          <div style={{ marginBottom: 24 }}>
             <h2
               className="font-accent"
               style={{
                 margin: 0,
-                fontSize: 22,
-                fontWeight: 600,
+                fontSize: 24,
+                fontWeight: 500,
                 color: '#ffffff',
-                letterSpacing: '-0.02em',
               }}
             >
               Sign in to Powershift
             </h2>
             <p
               style={{
-                margin: '6px 0 0',
-                fontSize: 13.5,
+                margin: '8px 0 0',
+                fontSize: 14,
                 color: 'var(--ps-text-muted)',
               }}
             >
-              Choose your role portal and enter your work email or ID
+              Sign in with your work email or staff ID
             </p>
           </div>
 
           {/* Underline Role Switcher */}
           <div
             className="tab-strip"
-            style={{ width: '100%', marginBottom: 22 }}
+            style={{ width: '100%', marginBottom: 24 }}
             role="tablist"
           >
             <button
@@ -239,9 +237,9 @@ export const LoginView: React.FC = () => {
               aria-selected={portalRole === 'staff'}
               onClick={() => handlePortalSwitch('staff')}
               className={`tab-btn ${portalRole === 'staff' ? 'active' : ''}`}
-              style={{ flex: 1, justifyContent: 'center', paddingBottom: 11 }}
+              style={{ flex: 1, justifyContent: 'center' }}
             >
-              <User size={15} strokeWidth={1.6} />
+              <User size={16} strokeWidth={1.5} />
               Staff portal
             </button>
             <button
@@ -250,9 +248,9 @@ export const LoginView: React.FC = () => {
               aria-selected={portalRole === 'admin'}
               onClick={() => handlePortalSwitch('admin')}
               className={`tab-btn ${portalRole === 'admin' ? 'active' : ''}`}
-              style={{ flex: 1, justifyContent: 'center', paddingBottom: 11 }}
+              style={{ flex: 1, justifyContent: 'center' }}
             >
-              <ShieldCheck size={15} strokeWidth={1.6} />
+              <ShieldCheck size={16} strokeWidth={1.5} />
               Admin portal
             </button>
           </div>
@@ -262,21 +260,21 @@ export const LoginView: React.FC = () => {
               role="alert"
               style={{
                 backgroundColor: 'var(--ps-red-tint)',
-                border: '1px solid rgba(255, 92, 92, 0.35)',
+                border: '1px solid rgba(229, 72, 77, 0.32)',
                 color: '#ffd0d0',
                 borderRadius: 8,
-                padding: '10px 12px',
+                padding: '12px',
                 fontSize: 13,
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 8,
-                marginBottom: 18,
+                marginBottom: 16,
               }}
             >
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                 <AlertCircle
                   size={16}
-                  strokeWidth={1.6}
+                  strokeWidth={1.5}
                   style={{ marginTop: 2, flexShrink: 0, color: 'var(--ps-red)' }}
                 />
                 <span>{error}</span>
@@ -327,14 +325,14 @@ export const LoginView: React.FC = () => {
                   className="input"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  placeholder="Enter your password"
+                  placeholder="Password"
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
                     setError(null);
                     setSuggestedRole(null);
                   }}
-                  style={{ paddingRight: 42 }}
+                  style={{ paddingRight: 40 }}
                 />
                 <button
                   type="button"
@@ -349,14 +347,14 @@ export const LoginView: React.FC = () => {
                     border: 'none',
                     color: 'var(--ps-text-muted)',
                     cursor: 'pointer',
-                    padding: 6,
+                    padding: 4,
                     display: 'flex',
                   }}
                 >
                   {showPassword ? (
-                    <EyeOff size={16} strokeWidth={1.6} />
+                    <EyeOff size={16} strokeWidth={1.5} />
                   ) : (
-                    <Eye size={16} strokeWidth={1.6} />
+                    <Eye size={16} strokeWidth={1.5} />
                   )}
                 </button>
               </div>
@@ -365,11 +363,11 @@ export const LoginView: React.FC = () => {
             <button
               type="submit"
               className="btn btn-primary"
-              style={{ width: '100%', padding: '13px 18px', marginTop: 4 }}
+              style={{ width: '100%', height: 44, marginTop: 4 }}
             >
-              <Lock size={15} strokeWidth={1.6} />
+              <Lock size={16} strokeWidth={1.5} />
               Sign in as {portalRole === 'admin' ? 'Admin' : 'Staff'}
-              <ArrowRight size={15} strokeWidth={1.6} />
+              <ArrowRight size={16} strokeWidth={1.5} />
             </button>
           </form>
         </div>

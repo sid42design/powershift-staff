@@ -283,7 +283,7 @@ export const AttendanceView: React.FC = () => {
                 className="btn btn-primary btn-sm"
                 onClick={() => clockOut(currentUser.id)}
               >
-                <LogOutIcon size={14} strokeWidth={1.6} />
+                <LogOutIcon size={14} strokeWidth={1.5} />
                 Clock out
               </button>
             ) : (
@@ -291,12 +291,12 @@ export const AttendanceView: React.FC = () => {
                 className="btn btn-primary btn-sm"
                 onClick={() => clockIn(currentUser.id)}
               >
-                <LogIn size={14} strokeWidth={1.6} />
+                <LogIn size={14} strokeWidth={1.5} />
                 {myTodaySessions.length > 0 ? 'Clock in again' : 'Clock in'}
               </button>
             ))}
           <button className="btn btn-secondary btn-sm" onClick={handleExportCSV}>
-            <Download size={14} strokeWidth={1.6} />
+            <Download size={14} strokeWidth={1.5} />
             Export CSV
           </button>
           {isAdmin && (
@@ -305,11 +305,11 @@ export const AttendanceView: React.FC = () => {
                 className="btn btn-secondary btn-sm"
                 onClick={() => setBulkOpen(true)}
               >
-                <Users size={14} strokeWidth={1.6} />
+                <Users size={14} strokeWidth={1.5} />
                 Mark date
               </button>
               <button className="btn btn-primary btn-sm" onClick={openAddModal}>
-                <Plus size={14} strokeWidth={1.6} />
+                <Plus size={14} strokeWidth={1.5} />
                 Add entry
               </button>
             </>
@@ -318,13 +318,13 @@ export const AttendanceView: React.FC = () => {
       </div>
 
       {/* Distinct Summary Band */}
-      <section className="section-band" aria-label="Attendance status summary" style={{ paddingTop: 14, paddingBottom: 14 }}>
+      <section className="section-band" aria-label="Attendance status summary" style={{ paddingTop: 16, paddingBottom: 16 }}>
         <div
           style={{
             display: 'flex',
             flexWrap: 'wrap',
             alignItems: 'center',
-            gap: '10px 24px',
+            gap: '8px 24px',
           }}
         >
           {ALL_STATUSES.map((st) => (
@@ -339,14 +339,14 @@ export const AttendanceView: React.FC = () => {
             >
               <span
                 style={{
-                  width: 7,
-                  height: 7,
+                  width: 6,
+                  height: 6,
                   borderRadius: '50%',
                   backgroundColor: STATUS_DOT[st],
                 }}
               />
               <span style={{ color: 'var(--ps-text-muted)' }}>{st}</span>
-              <span className="font-accent tabular-nums" style={{ fontWeight: 600, color: '#ffffff' }}>
+              <span className="font-accent tabular-nums" style={{ fontWeight: 500, color: '#ffffff' }}>
                 {summary[st]}
               </span>
             </div>
@@ -398,11 +398,11 @@ export const AttendanceView: React.FC = () => {
 
         <div className="filter-search">
           <Search
-            size={15}
-            strokeWidth={1.6}
+            size={16}
+            strokeWidth={1.5}
             style={{
               position: 'absolute',
-              left: 11,
+              left: 12,
               top: '50%',
               transform: 'translateY(-50%)',
               color: 'var(--ps-text-dim)',
@@ -410,10 +410,10 @@ export const AttendanceView: React.FC = () => {
           />
           <input
             className="input"
-            placeholder="Search by name or note"
+            placeholder="Search logs"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            style={{ paddingLeft: 34 }}
+            style={{ paddingLeft: 36 }}
           />
         </div>
 
@@ -423,7 +423,7 @@ export const AttendanceView: React.FC = () => {
             style={{ flex: 1 }}
             onClick={() => setViewMode('table')}
           >
-            <List size={14} strokeWidth={1.6} />
+            <List size={14} strokeWidth={1.5} />
             Log
           </button>
           <button
@@ -431,7 +431,7 @@ export const AttendanceView: React.FC = () => {
             style={{ flex: 1 }}
             onClick={() => setViewMode('calendar')}
           >
-            <Calendar size={14} strokeWidth={1.6} />
+            <Calendar size={14} strokeWidth={1.5} />
             Calendar
           </button>
         </div>
@@ -446,7 +446,7 @@ export const AttendanceView: React.FC = () => {
                 <tr>
                   <th>Date</th>
                   {isAdmin && <th>Employee</th>}
-                  <th>Clock in / out sessions</th>
+                  <th>Sessions</th>
                   <th>Total hours</th>
                   <th>Status</th>
                   <th>Notes</th>
@@ -469,12 +469,12 @@ export const AttendanceView: React.FC = () => {
                     const sess = getRecordSessions(rec);
                     return (
                       <tr key={rec.id}>
-                        <td className="tabular-nums" style={{ fontWeight: 500, color: '#fff' }}>
+                        <td className="tabular-nums" style={{ fontWeight: 500, color: '#fff', whiteSpace: 'nowrap' }}>
                           {formatDate(rec.date)}
                         </td>
                         {isAdmin && (
                           <td>
-                            <div style={{ fontWeight: 600, color: '#fff' }}>
+                            <div style={{ fontWeight: 500, color: '#fff' }}>
                               {emp?.name ?? rec.staffId}
                             </div>
                             <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
@@ -490,9 +490,10 @@ export const AttendanceView: React.FC = () => {
                                   key={`${s.checkIn}-${idx}`}
                                   style={{
                                     color: !s.checkOut ? 'var(--ps-accent)' : 'var(--ps-text)',
+                                    whiteSpace: 'nowrap',
                                   }}
                                 >
-                                  {formatTime12(s.checkIn)}–
+                                  {formatTime12(s.checkIn)} –{' '}
                                   {s.checkOut ? formatTime12(s.checkOut) : 'Active'}
                                   {idx < sess.length - 1 ? ',' : ''}
                                 </span>
@@ -502,7 +503,7 @@ export const AttendanceView: React.FC = () => {
                             '—'
                           )}
                         </td>
-                        <td className="tabular-nums" style={{ color: 'var(--ps-text-muted)' }}>
+                        <td className="tabular-nums" style={{ color: 'var(--ps-text-muted)', whiteSpace: 'nowrap' }}>
                           {calcRecordDuration(rec)}
                         </td>
                         <td>
@@ -511,7 +512,7 @@ export const AttendanceView: React.FC = () => {
                             {rec.overriddenByAdmin && (
                               <span
                                 title="Adjusted by Admin"
-                                style={{ fontSize: 11.5, color: 'var(--ps-text-muted)' }}
+                                style={{ fontSize: 12, color: 'var(--ps-text-dim)' }}
                               >
                                 Adjusted
                               </span>
@@ -530,7 +531,7 @@ export const AttendanceView: React.FC = () => {
                                 title="Edit entry"
                                 aria-label="Edit entry"
                               >
-                                <Edit2 size={14} strokeWidth={1.6} />
+                                <Edit2 size={14} strokeWidth={1.5} />
                               </button>
                               <button
                                 className="btn-icon danger"
@@ -538,7 +539,7 @@ export const AttendanceView: React.FC = () => {
                                 title="Delete entry"
                                 aria-label="Delete entry"
                               >
-                                <Trash2 size={14} strokeWidth={1.6} />
+                                <Trash2 size={14} strokeWidth={1.5} />
                               </button>
                             </div>
                           </td>
@@ -566,7 +567,7 @@ export const AttendanceView: React.FC = () => {
                   <div key={rec.id} className="mobile-row-item">
                     <div className="mobile-row-top">
                       <div>
-                        <div style={{ fontWeight: 600, color: '#fff' }}>
+                        <div style={{ fontWeight: 500, color: '#fff' }}>
                           {isAdmin ? emp?.name ?? rec.staffId : formatDate(rec.date)}
                         </div>
                         <div className="tabular-nums" style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
@@ -578,14 +579,14 @@ export const AttendanceView: React.FC = () => {
 
                     <div className="mobile-row-meta">
                       <div>
-                        <div style={{ color: 'var(--ps-text-dim)', fontSize: 11.5 }}>Sessions</div>
+                        <div style={{ color: 'var(--ps-text-dim)', fontSize: 12 }}>Sessions</div>
                         <div className="tabular-nums" style={{ color: '#fff' }}>
                           {sess.length > 0 ? formatSessionsSummary(rec) : '—'}
                         </div>
                       </div>
                       <div>
-                        <div style={{ color: 'var(--ps-text-dim)', fontSize: 11.5 }}>Duration</div>
-                        <div className="tabular-nums" style={{ color: 'var(--ps-accent)', fontWeight: 600 }}>
+                        <div style={{ color: 'var(--ps-text-dim)', fontSize: 12 }}>Duration</div>
+                        <div className="tabular-nums" style={{ color: 'var(--ps-accent)', fontWeight: 500 }}>
                           {dur}
                         </div>
                       </div>
@@ -603,14 +604,14 @@ export const AttendanceView: React.FC = () => {
                           className="btn btn-secondary btn-sm"
                           onClick={() => openEditModal(rec)}
                         >
-                          <Edit2 size={13} strokeWidth={1.6} />
+                          <Edit2 size={14} strokeWidth={1.5} />
                           Edit
                         </button>
                         <button
                           className="btn btn-danger btn-sm"
                           onClick={() => setDeleteTarget(rec)}
                         >
-                          <Trash2 size={13} strokeWidth={1.6} />
+                          <Trash2 size={14} strokeWidth={1.5} />
                           Delete
                         </button>
                       </div>
@@ -630,14 +631,14 @@ export const AttendanceView: React.FC = () => {
               justifyContent: 'space-between',
               alignItems: 'center',
               flexWrap: 'wrap',
-              gap: 10,
+              gap: 12,
             }}
           >
             <div>
-              <strong style={{ color: '#fff', fontWeight: 600 }}>
+              <span style={{ color: '#fff', fontWeight: 500 }}>
                 {formatMonthLabel(monthFilter)}
-              </strong>
-              <span style={{ color: 'var(--ps-text-muted)', marginLeft: 10, fontSize: 13 }}>
+              </span>
+              <span style={{ color: 'var(--ps-text-muted)', marginLeft: 12, fontSize: 13 }}>
                 {staffMap.get(calendarTargetStaffId)?.name ?? 'Employee'}
               </span>
             </div>
@@ -652,14 +653,14 @@ export const AttendanceView: React.FC = () => {
             style={{
               display: 'flex',
               flexWrap: 'wrap',
-              gap: '6px 14px',
+              gap: '8px 16px',
               paddingBottom: 12,
-              fontSize: 11.5,
+              fontSize: 12,
               color: 'var(--ps-text-muted)',
             }}
           >
             {ALL_STATUSES.map((st) => (
-              <span key={st} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+              <span key={st} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <span
                   style={{
                     width: 6,
@@ -723,7 +724,7 @@ export const AttendanceView: React.FC = () => {
                       className="font-accent tabular-nums"
                       style={{
                         fontSize: 12,
-                        fontWeight: 600,
+                        fontWeight: 500,
                         color:
                           dateStr === todayISO
                             ? 'var(--ps-accent)'
@@ -741,11 +742,9 @@ export const AttendanceView: React.FC = () => {
                         <StatusBadge status={activeStatus} />
                       </span>
                       <span
-                        className="badge cal-badge-short"
+                        className="badge-cal cal-badge-short"
                         style={{
-                          backgroundColor: 'rgba(255,255,255,0.06)',
                           color: STATUS_DOT[activeStatus],
-                          borderColor: 'var(--ps-hairline)',
                         }}
                       >
                         {SHORT_STATUS[activeStatus]}
@@ -753,7 +752,7 @@ export const AttendanceView: React.FC = () => {
                       {rec && calcRecordDuration(rec) !== '—' && (
                         <span
                           className="tabular-nums cal-badge-full"
-                          style={{ fontSize: 10.5, color: 'var(--ps-text-muted)' }}
+                          style={{ fontSize: 11, color: 'var(--ps-text-muted)' }}
                         >
                           {calcRecordDuration(rec)}
                         </span>
@@ -776,7 +775,7 @@ export const AttendanceView: React.FC = () => {
                 {editingRec ? 'Edit attendance entry' : 'Add attendance entry'}
               </h3>
               <button className="btn-icon" onClick={() => setEditOpen(false)} aria-label="Close">
-                <X size={16} strokeWidth={1.6} />
+                <X size={16} strokeWidth={1.5} />
               </button>
             </div>
             <form onSubmit={handleSaveRecord}>
@@ -827,7 +826,7 @@ export const AttendanceView: React.FC = () => {
                 {(formStatus === 'Present' ||
                   formStatus === 'Late' ||
                   formStatus === 'Half Day') && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     <div
                       style={{
                         display: 'flex',
@@ -835,7 +834,7 @@ export const AttendanceView: React.FC = () => {
                         justifyContent: 'space-between',
                       }}
                     >
-                      <span className="field-label">Clock in / out sessions</span>
+                      <span className="field-label">Sessions</span>
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm"
@@ -846,7 +845,7 @@ export const AttendanceView: React.FC = () => {
                           ])
                         }
                       >
-                        <Plus size={13} strokeWidth={1.6} />
+                        <Plus size={14} strokeWidth={1.5} />
                         Add session
                       </button>
                     </div>
@@ -901,7 +900,7 @@ export const AttendanceView: React.FC = () => {
                             }
                             aria-label="Remove session"
                           >
-                            <Trash2 size={14} strokeWidth={1.6} />
+                            <Trash2 size={14} strokeWidth={1.5} />
                           </button>
                         )}
                       </div>
@@ -944,7 +943,7 @@ export const AttendanceView: React.FC = () => {
             <div className="modal-header">
               <h3 className="modal-title">Mark attendance for date</h3>
               <button className="btn-icon" onClick={() => setBulkOpen(false)} aria-label="Close">
-                <X size={16} strokeWidth={1.6} />
+                <X size={16} strokeWidth={1.5} />
               </button>
             </div>
             <form onSubmit={handleBulkSubmit}>
@@ -1003,7 +1002,7 @@ export const AttendanceView: React.FC = () => {
 
       <ConfirmModal
         open={Boolean(deleteTarget)}
-        title="Delete attendance entry?"
+        title="Delete attendance entry"
         description={`Remove the attendance log for ${
           deleteTarget ? staffMap.get(deleteTarget.staffId)?.name ?? deleteTarget.staffId : ''
         } on ${deleteTarget ? formatDate(deleteTarget.date) : ''}.`}

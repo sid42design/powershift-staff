@@ -56,39 +56,39 @@ export const Layout: React.FC<LayoutProps> = ({
       id: 'overview',
       label: 'Overview',
       shortLabel: 'Home',
-      icon: <LayoutDashboard size={16} strokeWidth={1.6} />,
+      icon: <LayoutDashboard size={16} strokeWidth={1.5} />,
     },
     {
       id: 'attendance',
       label: 'Attendance',
       shortLabel: 'Shifts',
-      icon: <CalendarCheck2 size={16} strokeWidth={1.6} />,
+      icon: <CalendarCheck2 size={16} strokeWidth={1.5} />,
     },
     {
       id: 'leave',
       label: 'Leave',
       shortLabel: 'Leave',
-      icon: <CalendarOff size={16} strokeWidth={1.6} />,
+      icon: <CalendarOff size={16} strokeWidth={1.5} />,
       badge: isAdmin && pendingLeavesCount > 0 ? pendingLeavesCount : undefined,
     },
     {
       id: 'holidays',
       label: 'Holidays',
       shortLabel: 'Holidays',
-      icon: <CalendarDays size={16} strokeWidth={1.6} />,
+      icon: <CalendarDays size={16} strokeWidth={1.5} />,
     },
     {
       id: 'staff',
       label: 'Team & pay',
       shortLabel: 'Team',
-      icon: <Users size={16} strokeWidth={1.6} />,
+      icon: <Users size={16} strokeWidth={1.5} />,
       adminOnly: true,
     },
     {
       id: 'payroll',
       label: isAdmin ? 'Payroll' : 'Payslips',
       shortLabel: isAdmin ? 'Payroll' : 'Payslips',
-      icon: <Wallet size={16} strokeWidth={1.6} />,
+      icon: <Wallet size={16} strokeWidth={1.5} />,
     },
   ];
 
@@ -102,16 +102,16 @@ export const Layout: React.FC<LayoutProps> = ({
   return (
     <div className="app-shell">
       <header className="top-header no-print">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
           <button
             className="btn-icon mobile-menu-btn"
             onClick={() => setSidebarOpen((v) => !v)}
             aria-label="Toggle navigation"
           >
             {sidebarOpen ? (
-              <X size={18} strokeWidth={1.6} />
+              <X size={18} strokeWidth={1.5} />
             ) : (
-              <Menu size={18} strokeWidth={1.6} />
+              <Menu size={18} strokeWidth={1.5} />
             )}
           </button>
           <a
@@ -128,7 +128,7 @@ export const Layout: React.FC<LayoutProps> = ({
               style={{
                 color: isAdmin ? 'var(--ps-accent)' : 'var(--ps-text-muted)',
                 fontSize: 12,
-                fontWeight: 600,
+                fontWeight: 500,
                 paddingLeft: 12,
                 borderLeft: '1px solid var(--ps-hairline)',
               }}
@@ -139,29 +139,30 @@ export const Layout: React.FC<LayoutProps> = ({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <div
               className="font-accent"
               style={{
-                width: 30,
-                height: 30,
+                width: 32,
+                height: 32,
                 borderRadius: 6,
-                backgroundColor: isAdmin ? 'var(--ps-accent)' : '#1d1d1f',
-                color: isAdmin ? '#000000' : '#ffffff',
+                backgroundColor: isAdmin ? 'var(--ps-accent-tint)' : 'var(--ps-bg-elevated)',
+                border: `1px solid ${isAdmin ? 'var(--ps-accent-border)' : 'var(--ps-hairline)'}`,
+                color: isAdmin ? 'var(--ps-accent)' : '#ffffff',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontWeight: 600,
-                fontSize: 11.5,
+                fontWeight: 500,
+                fontSize: 12,
               }}
             >
               {getInitials(currentUser.name)}
             </div>
-            <div className="header-user-meta" style={{ lineHeight: 1.25 }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: '#ffffff' }}>
+            <div className="header-user-meta" style={{ lineHeight: 1.3 }}>
+              <div style={{ fontSize: 13.5, fontWeight: 500, color: '#ffffff' }}>
                 {currentUser.name}
               </div>
-              <div style={{ fontSize: 11.5, color: 'var(--ps-text-muted)' }}>
+              <div className="tabular-nums" style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
                 {currentUser.id} · {currentUser.department}
               </div>
             </div>
@@ -173,7 +174,7 @@ export const Layout: React.FC<LayoutProps> = ({
             title="Sign out"
             aria-label="Sign out"
           >
-            <LogOut size={15} strokeWidth={1.6} />
+            <LogOut size={16} strokeWidth={1.5} />
             <span className="header-signout-label">Sign out</span>
           </button>
         </div>
@@ -191,10 +192,10 @@ export const Layout: React.FC<LayoutProps> = ({
           <div>
             <div
               style={{
-                fontSize: 11.5,
+                fontSize: 12,
                 fontWeight: 500,
                 color: 'var(--ps-text-dim)',
-                padding: '0 12px 8px',
+                padding: '8px 12px',
               }}
             >
               Workspace
@@ -216,9 +217,9 @@ export const Layout: React.FC<LayoutProps> = ({
                       <span
                         className="tabular-nums"
                         style={{
-                          fontSize: 11.5,
-                          fontWeight: 600,
-                          color: isActive ? '#000000' : 'var(--ps-accent)',
+                          fontSize: 12,
+                          fontWeight: 500,
+                          color: 'var(--ps-accent)',
                         }}
                       >
                         {item.badge}
@@ -233,7 +234,7 @@ export const Layout: React.FC<LayoutProps> = ({
           <div
             style={{
               borderTop: '1px solid var(--ps-hairline)',
-              paddingTop: 14,
+              paddingTop: 16,
               paddingLeft: 8,
               paddingRight: 8,
               display: 'flex',
@@ -242,20 +243,20 @@ export const Layout: React.FC<LayoutProps> = ({
             }}
           >
             <div>
-              <div style={{ fontSize: 12.5, fontWeight: 600, color: '#ffffff' }}>
+              <div style={{ fontSize: 13, fontWeight: 500, color: '#ffffff' }}>
                 {currentUser.designation}
               </div>
-              <div style={{ fontSize: 12, color: 'var(--ps-text-muted)', marginTop: 2 }}>
+              <div style={{ fontSize: 12, color: 'var(--ps-text-muted)', marginTop: 4 }}>
                 {currentUser.location}
               </div>
             </div>
 
             <button
               className="btn btn-ghost btn-sm"
-              style={{ width: '100%', justifyContent: 'flex-start', paddingLeft: 4 }}
+              style={{ width: '100%', justifyContent: 'flex-start', paddingLeft: 8 }}
               onClick={() => setConfirmReset(true)}
             >
-              <RotateCcw size={14} strokeWidth={1.6} />
+              <RotateCcw size={16} strokeWidth={1.5} />
               Restore sample data
             </button>
           </div>
@@ -287,8 +288,8 @@ export const Layout: React.FC<LayoutProps> = ({
 
       <ConfirmModal
         open={confirmReset}
-        title="Restore sample data?"
-        description="This resets all staff profiles, attendance logs, leave requests, holidays, and payroll records back to the initial Powershift dataset."
+        title="Restore sample data"
+        description="Reset all staff profiles, attendance logs, leave requests, holidays, and payroll records back to the initial Powershift dataset."
         confirmLabel="Restore sample data"
         danger={true}
         onConfirm={() => {
