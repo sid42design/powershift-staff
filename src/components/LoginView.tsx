@@ -66,7 +66,7 @@ export const LoginView: React.FC = () => {
       <div className="login-brand-pane">
         <div>
           <div className="desktop-only-logo">
-            <PowershiftLogo height={24} variant="dark-ui" accentMark={true} />
+            <PowershiftLogo height={34} variant="dark-ui" flushLeft />
           </div>
           <h1
             className="font-accent"
@@ -181,7 +181,7 @@ export const LoginView: React.FC = () => {
       <div className="login-form-pane">
         <div style={{ width: '100%', maxWidth: 380 }}>
           <div className="mobile-only-brand">
-            <PowershiftLogo height={20} variant="dark-ui" accentMark={true} />
+            <PowershiftLogo height={28} variant="dark-ui" flushLeft />
           </div>
 
           <div style={{ marginBottom: 24 }}>

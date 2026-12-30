@@ -122,7 +122,7 @@ export const Layout: React.FC<LayoutProps> = ({
             }}
             style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}
           >
-            <PowershiftLogo height={20} variant="dark-ui" accentMark={false} />
+            <PowershiftLogo height={28} variant="dark-ui" />
             <span
               className="header-portal-role"
               style={{

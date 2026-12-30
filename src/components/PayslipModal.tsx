@@ -92,7 +92,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
             {/* Brand & Pay Period Header */}
             <div className="payslip-paper-header">
               <div style={{ maxWidth: 360 }}>
-                <PowershiftLogo height={22} variant="light-paper" accentMark={false} />
+                <PowershiftLogo height={32} variant="light-paper" flushLeft />
                 <div className="payslip-company-name">
                   Powershift Private Limited
                 </div>

@@ -1,14 +1,52 @@
 import { jsPDF } from 'jspdf';
+import psBlackLogoUrl from '../assets/ps-black.png';
 import type { PayrollEntry, StaffMember } from '../types';
 import { formatDate, formatMonthLabel, numberToIndianWords } from './format';
-import {
-  getPowershiftLogoPngSync,
-  renderPowershiftLogoPng,
-} from './powershiftLogoSvg';
 
-// Pre-warm high-DPI Powershift logo PNG when loaded in the browser
+let cachedBlackLogoPng: string | null = null;
+let blackLogoPromise: Promise<string | null> | null = null;
+
+function loadBlackLogoPng(): Promise<string | null> {
+  if (cachedBlackLogoPng) return Promise.resolve(cachedBlackLogoPng);
+  if (blackLogoPromise) return blackLogoPromise;
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return Promise.resolve(null);
+  }
+
+  blackLogoPromise = new Promise<string | null>((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || 300;
+        const h = img.naturalHeight || 67;
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(null);
+          return;
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        cachedBlackLogoPng = canvas.toDataURL('image/png');
+        resolve(cachedBlackLogoPng);
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = psBlackLogoUrl;
+  }).finally(() => {
+    blackLogoPromise = null;
+  });
+
+  return blackLogoPromise;
+}
+
 if (typeof window !== 'undefined') {
-  void renderPowershiftLogoPng('#111114', '#111114');
+  void loadBlackLogoPng();
 }
 
 function formatIndianDigits(amount: number): string {
@@ -86,9 +124,7 @@ export async function downloadPayslipPDF(
   entry: PayrollEntry,
   staff: StaffMember
 ): Promise<void> {
-  const logoPng =
-    getPowershiftLogoPngSync('#111114', '#111114') ??
-    (await renderPowershiftLogoPng('#111114', '#111114'));
+  const logoPng = cachedBlackLogoPng ?? (await loadBlackLogoPng());
 
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth(); // 595.28pt
@@ -106,10 +142,9 @@ export async function downloadPayslipPDF(
   doc.rect(margin, y, contentWidth, 2.5, 'F');
   y += 20;
 
-  // Left: Real Powershift Vector Logo + Legal Entity Details
+  // Left: Official Black Powershift Logo (300:67 ratio, flush left with ink) + Legal Entity Details
   if (logoPng) {
-    // 150:25 (6:1) ratio matching PowershiftLogo component
-    doc.addImage(logoPng, 'PNG', margin, y, 120, 20, 'ps-logo', 'FAST');
+    doc.addImage(logoPng, 'PNG', margin - 6.7, y - 5, 134, 30, 'ps-black-logo', 'FAST');
   } else {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(14);
