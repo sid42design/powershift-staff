@@ -16,6 +16,12 @@ interface PayslipModalProps {
   onClose: () => void;
 }
 
+function formatPlainDigits(amount: number): string {
+  return new Intl.NumberFormat('en-IN', {
+    maximumFractionDigits: 0,
+  }).format(Math.round(amount));
+}
+
 export const PayslipModal: React.FC<PayslipModalProps> = ({
   entry,
   staff,
@@ -57,7 +63,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
               {staff.name} ({staff.id}) · {entry.paymentStatus}
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <button
               className="btn btn-secondary btn-sm"
               onClick={() => window.print()}
@@ -78,77 +84,43 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
           </div>
         </div>
 
-        <div className="modal-body" style={{ backgroundColor: '#060608', padding: 20 }}>
-          {/* On-Screen Dark Slip (prints white A4 sheet via @media print; Download PDF generates white A4 document) */}
-          <div
-            className="payslip-paper"
-            style={{
-              backgroundColor: 'var(--ps-bg-band)',
-              color: '#e1e1e1',
-              borderRadius: 12,
-              overflow: 'hidden',
-              border: '1px solid var(--ps-hairline)',
-            }}
-          >
-            {/* Brand Header */}
-            <div
-              className="payslip-print-header"
-              style={{
-                backgroundColor: 'var(--ps-bg-subtle)',
-                borderBottom: '1px solid var(--ps-hairline)',
-                padding: '20px 24px',
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'flex-start',
-                justifyContent: 'space-between',
-                gap: 16,
-              }}
-            >
-              <div>
-                <PowershiftLogo height={20} variant="dark-ui" accentMark={false} />
-                <div
-                  style={{
-                    fontSize: 13,
-                    fontWeight: 500,
-                    color: '#ffffff',
-                    marginTop: 12,
-                  }}
-                >
+        <div className="modal-body payslip-modal-frame">
+          {/* Pure White A4 Document Preview — matches downloaded PDF 1:1 */}
+          <div className="payslip-paper">
+            <div className="payslip-top-rule" aria-hidden="true" />
+
+            {/* Brand & Pay Period Header */}
+            <div className="payslip-paper-header">
+              <div style={{ maxWidth: 360 }}>
+                <PowershiftLogo height={22} variant="light-paper" accentMark={false} />
+                <div className="payslip-company-name">
                   Powershift Private Limited
                 </div>
-                <div style={{ fontSize: 12, color: 'var(--ps-text-muted)', marginTop: 4 }}>
-                  No 301, 3rd floor, Prestige eva mall, Brigade Road, Bengaluru, Karnataka, India – 560025
+                <div className="payslip-company-addr">
+                  No 301, 3rd floor, Prestige eva mall, Brigade Road
+                  <br />
+                  Bengaluru, Karnataka, India – 560025
                 </div>
-                <div style={{ fontSize: 12, color: 'var(--ps-text-dim)', marginTop: 2 }}>
+                <div className="payslip-company-contact">
                   care@powershift.in · powershift.in
                 </div>
               </div>
-              <div style={{ textAlign: 'right' }}>
-                <div
-                  className="font-accent"
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 500,
-                    color: 'var(--ps-text-muted)',
-                  }}
-                >
-                  Salary Payslip
-                </div>
-                <div
-                  className="font-accent"
-                  style={{ fontSize: 20, fontWeight: 500, color: '#ffffff', marginTop: 4 }}
-                >
+
+              <div className="payslip-period-col">
+                <div className="payslip-doc-kicker">SALARY PAYSLIP</div>
+                <div className="payslip-doc-month">
                   {formatMonthLabel(entry.month)}
                 </div>
-                <div className="tabular-nums" style={{ fontSize: 12, color: 'var(--ps-text-muted)', marginTop: 4 }}>
+                <div className="payslip-doc-badge tabular-nums">
                   {entry.id} · {entry.paymentStatus}
                 </div>
               </div>
             </div>
 
-            <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-              {/* Employee Metadata Grid */}
-              <div className="payslip-meta-grid">
+            {/* Section 1: Employee Details */}
+            <div>
+              <div className="payslip-section-label">Employee details</div>
+              <div className="payslip-paper-meta-grid">
                 {[
                   ['Employee name', staff.name],
                   ['Employee ID', staff.id],
@@ -159,212 +131,127 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                   ['Work location', staff.location],
                   ['Pay date', entry.paidOn ? formatDate(entry.paidOn) : 'Scheduled'],
                 ].map(([label, val]) => (
-                  <div
-                    key={label}
-                    style={{ display: 'flex', justifyContent: 'space-between', gap: 16 }}
-                  >
-                    <span style={{ color: 'var(--ps-text-muted)' }}>{label}</span>
-                    <span className="tabular-nums" style={{ color: '#ffffff', fontWeight: 500, textAlign: 'right' }}>
-                      {val}
-                    </span>
+                  <div key={label} className="payslip-meta-row">
+                    <span className="payslip-meta-key">{label}</span>
+                    <span className="payslip-meta-val tabular-nums">{val}</span>
                   </div>
                 ))}
               </div>
+            </div>
 
-              {/* Attendance Figures Strip */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))',
-                  gap: 12,
-                  paddingBottom: 16,
-                  borderBottom: '1px solid var(--ps-hairline)',
-                }}
-              >
-                {[
-                  ['Working days', entry.workingDays],
-                  ['Present & holidays', entry.presentDays],
-                  ['Paid leave', entry.paidLeaveDays],
-                  ['LOP days', entry.lopDays],
-                ].map(([lbl, val]) => (
-                  <div key={String(lbl)}>
-                    <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
-                      {lbl}
-                    </div>
-                    <div
-                      className="font-accent tabular-nums"
-                      style={{ fontSize: 18, fontWeight: 500, color: '#ffffff', marginTop: 4 }}
-                    >
-                      {val}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Earnings & Deductions Columns */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-                  gap: 24,
-                }}
-              >
-                <div>
-                  <div
-                    className="font-accent"
-                    style={{
-                      paddingBottom: 8,
-                      borderBottom: '1px solid var(--ps-border)',
-                      fontSize: 12,
-                      fontWeight: 500,
-                      color: '#ffffff',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <span>Earnings</span>
-                    <span>Amount</span>
-                  </div>
-                  {earnings.map((row) => (
-                    <div
-                      key={row.label}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        padding: '8px 0',
-                        borderBottom: '1px solid var(--ps-hairline)',
-                        fontSize: 13,
-                      }}
-                    >
-                      <span style={{ color: 'var(--ps-text-muted)' }}>{row.label}</span>
-                      <span className="tabular-nums" style={{ color: '#ffffff', fontWeight: 500 }}>
-                        {formatINR(row.amount)}
-                      </span>
-                    </div>
-                  ))}
-                  <div
-                    style={{
-                      paddingTop: 12,
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontSize: 13.5,
-                      fontWeight: 500,
-                      color: '#ffffff',
-                    }}
-                  >
-                    <span>Gross earnings</span>
-                    <span className="tabular-nums">{formatINR(entry.grossEarnings)}</span>
-                  </div>
+            {/* Section 2: Attendance Figures Strip */}
+            <div className="payslip-att-strip">
+              {[
+                ['Working days', entry.workingDays],
+                ['Present & holidays', entry.presentDays],
+                ['Paid leave', entry.paidLeaveDays],
+                ['LOP days', entry.lopDays],
+              ].map(([lbl, val]) => (
+                <div key={String(lbl)} className="payslip-att-cell">
+                  <div className="payslip-att-label">{lbl}</div>
+                  <div className="payslip-att-value tabular-nums">{val}</div>
                 </div>
+              ))}
+            </div>
 
-                <div>
-                  <div
-                    className="font-accent"
-                    style={{
-                      paddingBottom: 8,
-                      borderBottom: '1px solid var(--ps-border)',
-                      fontSize: 12,
-                      fontWeight: 500,
-                      color: '#ffffff',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <span>Deductions</span>
-                    <span>Amount</span>
-                  </div>
-                  {deductions.map((row) => (
-                    <div
-                      key={row.label}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        padding: '8px 0',
-                        borderBottom: '1px solid var(--ps-hairline)',
-                        fontSize: 13,
-                      }}
-                    >
-                      <span style={{ color: 'var(--ps-text-muted)' }}>{row.label}</span>
-                      <span className="tabular-nums" style={{ color: '#ffffff', fontWeight: 500 }}>
-                        {formatINR(row.amount)}
-                      </span>
-                    </div>
-                  ))}
-                  <div
-                    style={{
-                      paddingTop: 12,
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontSize: 13.5,
-                      fontWeight: 500,
-                      color: '#ffffff',
-                    }}
-                  >
-                    <span>Total deductions</span>
-                    <span className="tabular-nums">
-                      {formatINR(entry.totalDeductions)}
+            {/* Section 3: Earnings & Deductions Two-Column Ledger */}
+            <div className="payslip-ledger-grid">
+              <div className="payslip-ledger-col">
+                <div className="payslip-ledger-head">
+                  <span>Earnings</span>
+                  <span>Amount</span>
+                </div>
+                {earnings.map((row) => (
+                  <div key={row.label} className="payslip-ledger-row">
+                    <span className="payslip-ledger-key">{row.label}</span>
+                    <span className="payslip-ledger-val tabular-nums">
+                      {formatINR(row.amount)}
                     </span>
                   </div>
+                ))}
+                <div className="payslip-ledger-total">
+                  <span>Gross earnings</span>
+                  <span className="tabular-nums">{formatINR(entry.grossEarnings)}</span>
                 </div>
               </div>
 
-              {/* Net Pay Summary Band */}
-              <div
-                style={{
-                  borderTop: '1px solid var(--ps-border)',
-                  borderBottom: '1px solid var(--ps-border)',
-                  padding: '16px 0',
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 12,
-                }}
-              >
-                <div>
-                  <div
-                    className="font-accent"
-                    style={{
-                      fontSize: 12,
-                      fontWeight: 500,
-                      color: 'var(--ps-text-muted)',
-                    }}
-                  >
-                    Net payable salary
-                  </div>
-                  <div style={{ fontSize: 13, color: '#ffffff', marginTop: 4 }}>
-                    {numberToIndianWords(entry.netPay)}
-                  </div>
-                  {entry.notes && (
-                    <div style={{ fontSize: 12, color: 'var(--ps-text-muted)', marginTop: 4 }}>
-                      {entry.notes}
-                    </div>
-                  )}
+              <div className="payslip-ledger-col">
+                <div className="payslip-ledger-head">
+                  <span>Deductions</span>
+                  <span>Amount</span>
                 </div>
-                <div
-                  className="font-accent tabular-nums payslip-print-accent"
-                  style={{
-                    fontSize: 28,
-                    fontWeight: 500,
-                    color: '#bce13a',
-                  }}
-                >
+                {deductions.map((row) => (
+                  <div key={row.label} className="payslip-ledger-row">
+                    <span className="payslip-ledger-key">{row.label}</span>
+                    <span className="payslip-ledger-val tabular-nums">
+                      {formatINR(row.amount)}
+                    </span>
+                  </div>
+                ))}
+                <div className="payslip-ledger-total">
+                  <span>Total deductions</span>
+                  <span className="tabular-nums">{formatINR(entry.totalDeductions)}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Section 4: Net Payable Salary Summary Card */}
+            <div className="payslip-net-box">
+              <div>
+                <div className="payslip-net-kicker">NET PAYABLE SALARY</div>
+                <div className="payslip-net-words">
+                  {numberToIndianWords(entry.netPay)}
+                </div>
+                <div className="payslip-net-sub">
+                  Bank transfer · {staff.bankAccount}
+                </div>
+                {entry.notes && (
+                  <div className="payslip-net-sub" style={{ marginTop: 4 }}>
+                    Note: {entry.notes}
+                  </div>
+                )}
+              </div>
+              <div className="payslip-net-right">
+                <div className="payslip-net-amount tabular-nums">
                   {formatINR(entry.netPay)}
                 </div>
+                <div className="payslip-net-formula tabular-nums">
+                  Gross {formatPlainDigits(entry.grossEarnings)} − Deductions{' '}
+                  {formatPlainDigits(entry.totalDeductions)}
+                </div>
               </div>
+            </div>
 
-              <div
-                style={{
-                  fontSize: 12,
-                  color: 'var(--ps-text-dim)',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: 8,
-                }}
-              >
-                <span>Computer-generated payslip · No signature required</span>
-                <span>Powershift Private Limited · Bengaluru</span>
+            {/* Section 5: Verification Strip */}
+            <div className="payslip-verify-strip">
+              <div>
+                <div className="payslip-verify-label">Issued by</div>
+                <div className="payslip-verify-val">
+                  Powershift Private Limited Payroll
+                </div>
+              </div>
+              <div>
+                <div className="payslip-verify-label">Settlement status</div>
+                <div className="payslip-verify-val">{entry.paymentStatus}</div>
+              </div>
+              <div>
+                <div className="payslip-verify-label">Reference ID</div>
+                <div className="payslip-verify-val tabular-nums">{entry.id}</div>
+              </div>
+            </div>
+
+            {/* Executive A4 Document Footer */}
+            <div className="payslip-paper-footer">
+              <div>
+                This is a computer-generated salary payslip issued by Powershift
+                Private Limited and requires no physical signature.
+              </div>
+              <div className="payslip-paper-footer-bottom tabular-nums">
+                <span>
+                  Powershift Private Limited · No 301, 3rd floor, Prestige eva mall,
+                  Brigade Road, Bengaluru · {entry.id}
+                </span>
+                <span>Page 1 of 1</span>
               </div>
             </div>
           </div>

@@ -3,6 +3,8 @@ import {
   ArrowRight,
   Check,
   Download,
+  Eye,
+  EyeOff,
   LogIn,
   LogOut as LogOutIcon,
   X,
@@ -45,6 +47,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
 
   const [now, setNow] = useState(() => new Date());
   const [selectedSlip, setSelectedSlip] = useState<PayrollEntry | null>(null);
+  const [showSalary, setShowSalary] = useState(false);
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -255,7 +258,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
 
           {/* Monthly KPI Summary Band */}
           <section className="section-band" aria-label="Monthly summary">
-            <div className="metric-strip">
+            <div className="metric-strip cols-3">
               <div className="metric-cell">
                 <div className="metric-label">{formatMonthLabel(currentMonth)}</div>
                 <div className="metric-value tabular-nums">{myPresentCount} days</div>
@@ -263,27 +266,72 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
               </div>
 
               <div className="metric-cell">
-                <div className="metric-label">Casual leave</div>
+                <div className="metric-label">Leave balance</div>
                 <div className="metric-value tabular-nums">
-                  {currentUser.leaveBalances.casual} days
+                  {currentUser.leaveBalances.casual +
+                    currentUser.leaveBalances.sick +
+                    currentUser.leaveBalances.earned}{' '}
+                  days
                 </div>
-                <div className="metric-sub">Balance</div>
+                <div className="leave-breakdown-list tabular-nums">
+                  <span className="leave-breakdown-item">
+                    <span
+                      className="leave-breakdown-dot"
+                      style={{ backgroundColor: '#ffffff' }}
+                      aria-hidden="true"
+                    />
+                    Casual {currentUser.leaveBalances.casual}
+                  </span>
+                  <span className="leave-breakdown-item">
+                    <span
+                      className="leave-breakdown-dot"
+                      style={{ backgroundColor: 'var(--ps-green)' }}
+                      aria-hidden="true"
+                    />
+                    Sick {currentUser.leaveBalances.sick}
+                  </span>
+                  <span className="leave-breakdown-item">
+                    <span
+                      className="leave-breakdown-dot"
+                      style={{ backgroundColor: 'var(--ps-blue)' }}
+                      aria-hidden="true"
+                    />
+                    Earned {currentUser.leaveBalances.earned}
+                  </span>
+                </div>
               </div>
 
               <div className="metric-cell">
-                <div className="metric-label">Sick &amp; earned</div>
-                <div className="metric-value tabular-nums">
-                  {currentUser.leaveBalances.sick + currentUser.leaveBalances.earned} days
+                <div className="metric-label">
+                  <span>Latest net pay</span>
+                  {myLatestSlip && (
+                    <button
+                      type="button"
+                      className="visibility-toggle-btn"
+                      onClick={() => setShowSalary((v) => !v)}
+                      aria-label={showSalary ? 'Hide salary amount' : 'Show salary amount'}
+                      aria-pressed={showSalary}
+                      title={showSalary ? 'Hide amount' : 'Show amount'}
+                    >
+                      {showSalary ? (
+                        <EyeOff size={15} strokeWidth={1.5} />
+                      ) : (
+                        <Eye size={15} strokeWidth={1.5} />
+                      )}
+                    </button>
+                  )}
                 </div>
-                <div className="metric-sub tabular-nums">
-                  {currentUser.leaveBalances.sick} SL · {currentUser.leaveBalances.earned} EL
-                </div>
-              </div>
-
-              <div className="metric-cell">
-                <div className="metric-label">Latest net pay</div>
-                <div className="metric-value tabular-nums">
-                  {myLatestSlip ? formatINR(myLatestSlip.netPay) : '—'}
+                <div
+                  className="metric-value tabular-nums"
+                  style={{
+                    color: myLatestSlip && !showSalary ? 'var(--ps-text-muted)' : undefined,
+                  }}
+                >
+                  {myLatestSlip
+                    ? showSalary
+                      ? formatINR(myLatestSlip.netPay)
+                      : '₹ •••••'
+                    : '—'}
                 </div>
                 <div className="metric-sub">
                   {myLatestSlip
@@ -377,7 +425,23 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                   <h2 className="section-title">
                     Latest payslip · {formatMonthLabel(myLatestSlip.month)}
                   </h2>
-                  <StatusBadge status={myLatestSlip.paymentStatus} />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <StatusBadge status={myLatestSlip.paymentStatus} />
+                    <button
+                      type="button"
+                      className="visibility-toggle-btn"
+                      onClick={() => setShowSalary((v) => !v)}
+                      aria-label={showSalary ? 'Hide payslip amounts' : 'Show payslip amounts'}
+                      aria-pressed={showSalary}
+                      title={showSalary ? 'Hide amounts' : 'Show amounts'}
+                    >
+                      {showSalary ? (
+                        <EyeOff size={15} strokeWidth={1.5} />
+                      ) : (
+                        <Eye size={15} strokeWidth={1.5} />
+                      )}
+                    </button>
+                  </div>
                 </div>
 
                 <div
@@ -391,20 +455,44 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                 >
                   <div>
                     <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>Gross</div>
-                    <div className="font-accent tabular-nums" style={{ fontSize: 16, fontWeight: 500, color: '#fff', marginTop: 4 }}>
-                      {formatINR(myLatestSlip.grossEarnings)}
+                    <div
+                      className="font-accent tabular-nums"
+                      style={{
+                        fontSize: 16,
+                        fontWeight: 500,
+                        color: showSalary ? '#fff' : 'var(--ps-text-muted)',
+                        marginTop: 4,
+                      }}
+                    >
+                      {showSalary ? formatINR(myLatestSlip.grossEarnings) : '₹ •••••'}
                     </div>
                   </div>
                   <div>
                     <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>Deductions</div>
-                    <div className="font-accent tabular-nums" style={{ fontSize: 16, fontWeight: 500, color: 'var(--ps-red)', marginTop: 4 }}>
-                      −{formatINR(myLatestSlip.totalDeductions)}
+                    <div
+                      className="font-accent tabular-nums"
+                      style={{
+                        fontSize: 16,
+                        fontWeight: 500,
+                        color: showSalary ? 'var(--ps-red)' : 'var(--ps-text-muted)',
+                        marginTop: 4,
+                      }}
+                    >
+                      {showSalary ? `−${formatINR(myLatestSlip.totalDeductions)}` : '₹ •••••'}
                     </div>
                   </div>
                   <div>
                     <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>Net pay</div>
-                    <div className="font-accent tabular-nums" style={{ fontSize: 16, fontWeight: 500, color: '#fff', marginTop: 4 }}>
-                      {formatINR(myLatestSlip.netPay)}
+                    <div
+                      className="font-accent tabular-nums"
+                      style={{
+                        fontSize: 16,
+                        fontWeight: 500,
+                        color: showSalary ? '#fff' : 'var(--ps-text-muted)',
+                        marginTop: 4,
+                      }}
+                    >
+                      {showSalary ? formatINR(myLatestSlip.netPay) : '₹ •••••'}
                     </div>
                   </div>
                 </div>
@@ -527,8 +615,29 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
           </div>
 
           <div className="metric-cell">
-            <div className="metric-label">{formatMonthLabel(currentMonth)}</div>
-            <div className="metric-value tabular-nums">{formatINR(monthNetTotal)}</div>
+            <div className="metric-label">
+              <span>{formatMonthLabel(currentMonth)} payroll</span>
+              <button
+                type="button"
+                className="visibility-toggle-btn"
+                onClick={() => setShowSalary((v) => !v)}
+                aria-label={showSalary ? 'Hide payroll total' : 'Show payroll total'}
+                aria-pressed={showSalary}
+                title={showSalary ? 'Hide amount' : 'Show amount'}
+              >
+                {showSalary ? (
+                  <EyeOff size={15} strokeWidth={1.5} />
+                ) : (
+                  <Eye size={15} strokeWidth={1.5} />
+                )}
+              </button>
+            </div>
+            <div
+              className="metric-value tabular-nums"
+              style={{ color: !showSalary ? 'var(--ps-text-muted)' : undefined }}
+            >
+              {showSalary ? formatINR(monthNetTotal) : '₹ •••••'}
+            </div>
             <div className="metric-sub">{monthPayroll.length} slips</div>
           </div>
 
