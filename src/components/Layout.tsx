@@ -47,6 +47,7 @@ export const Layout: React.FC<LayoutProps> = ({
   const navItems: Array<{
     id: NavTab;
     label: string;
+    shortLabel: string;
     icon: React.ReactNode;
     badge?: number;
     adminOnly?: boolean;
@@ -54,33 +55,39 @@ export const Layout: React.FC<LayoutProps> = ({
     {
       id: 'overview',
       label: 'Overview',
+      shortLabel: 'Home',
       icon: <LayoutDashboard size={16} strokeWidth={1.6} />,
     },
     {
       id: 'attendance',
       label: 'Attendance',
+      shortLabel: 'Shifts',
       icon: <CalendarCheck2 size={16} strokeWidth={1.6} />,
     },
     {
       id: 'leave',
       label: 'Leave',
+      shortLabel: 'Leave',
       icon: <CalendarOff size={16} strokeWidth={1.6} />,
       badge: isAdmin && pendingLeavesCount > 0 ? pendingLeavesCount : undefined,
     },
     {
       id: 'holidays',
       label: 'Holidays',
+      shortLabel: 'Holidays',
       icon: <CalendarDays size={16} strokeWidth={1.6} />,
     },
     {
       id: 'staff',
       label: 'Team & pay',
+      shortLabel: 'Team',
       icon: <Users size={16} strokeWidth={1.6} />,
       adminOnly: true,
     },
     {
       id: 'payroll',
       label: isAdmin ? 'Payroll' : 'Payslips',
+      shortLabel: isAdmin ? 'Payroll' : 'Payslips',
       icon: <Wallet size={16} strokeWidth={1.6} />,
     },
   ];
@@ -95,13 +102,17 @@ export const Layout: React.FC<LayoutProps> = ({
   return (
     <div className="app-shell">
       <header className="top-header no-print">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
           <button
             className="btn-icon mobile-menu-btn"
             onClick={() => setSidebarOpen((v) => !v)}
             aria-label="Toggle navigation"
           >
-            {sidebarOpen ? <X size={18} strokeWidth={1.6} /> : <Menu size={18} strokeWidth={1.6} />}
+            {sidebarOpen ? (
+              <X size={18} strokeWidth={1.6} />
+            ) : (
+              <Menu size={18} strokeWidth={1.6} />
+            )}
           </button>
           <a
             href="#overview"
@@ -127,15 +138,15 @@ export const Layout: React.FC<LayoutProps> = ({
           </a>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div
               className="font-accent"
               style={{
-                width: 28,
-                height: 28,
+                width: 30,
+                height: 30,
                 borderRadius: 6,
-                backgroundColor: isAdmin ? 'var(--ps-accent)' : '#1d1d1d',
+                backgroundColor: isAdmin ? 'var(--ps-accent)' : '#1d1d1f',
                 color: isAdmin ? '#000000' : '#ffffff',
                 display: 'flex',
                 alignItems: 'center',
@@ -252,6 +263,27 @@ export const Layout: React.FC<LayoutProps> = ({
 
         <main className="main-content">{children}</main>
       </div>
+
+      {/* Fixed Mobile Bottom Navigation Bar */}
+      <nav className="mobile-bottom-nav no-print" aria-label="Mobile navigation">
+        {visibleNav.map((item) => {
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`mobile-nav-btn ${isActive ? 'active' : ''}`}
+              onClick={() => handleNavClick(item.id)}
+            >
+              {item.icon}
+              <span>{item.shortLabel}</span>
+              {item.badge !== undefined && (
+                <span className="mobile-nav-badge tabular-nums">{item.badge}</span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
 
       <ConfirmModal
         open={confirmReset}

@@ -20,8 +20,12 @@ import {
   INITIAL_STAFF,
 } from '../data/seedData';
 import {
+  calcRecordWorkedMinutes,
   calculateLeaveDays,
+  formatMinutesDuration,
+  formatTime12,
   getCurrentTime24,
+  getRecordSessions,
   getTodayISO,
 } from '../utils/format';
 
@@ -40,7 +44,7 @@ interface PersistedState {
   payroll: PayrollEntry[];
 }
 
-const STORAGE_KEY = 'powershift_hr_state_v1';
+const STORAGE_KEY = 'powershift_hr_state_v2';
 const SESSION_KEY = 'powershift_hr_session_v1';
 
 function loadInitialState(): PersistedState {
@@ -91,7 +95,7 @@ interface AppContextValue {
     identifier: string,
     password: string,
     portalRole?: Role
-  ) => { ok: boolean; error?: string };
+  ) => { ok: boolean; error?: string; suggestedRole?: Role };
   logout: () => void;
 
   // Attendance
@@ -205,7 +209,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     identifier: string,
     password: string,
     portalRole?: Role
-  ): { ok: boolean; error?: string } => {
+  ): { ok: boolean; error?: string; suggestedRole?: Role } => {
     const cleanId = identifier.trim().toLowerCase();
     if (!cleanId || !password.trim()) {
       return { ok: false, error: 'Enter your email or employee ID and your password to sign in.' };
@@ -235,10 +239,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (portalRole && found.role !== portalRole) {
       return {
         ok: false,
+        suggestedRole: found.role,
         error:
           portalRole === 'admin'
-            ? `${found.name} belongs to the Staff portal. Switch to Staff portal to sign in.`
-            : `${found.name} belongs to the Admin portal. Switch to Admin portal to sign in.`,
+            ? `${found.name} belongs to the Staff portal.`
+            : `${found.name} belongs to the Admin portal.`,
       };
     }
 
@@ -269,16 +274,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       (a) => a.staffId === staffId && a.date === today
     );
 
-    if (existing?.checkIn) {
-      notify('info', 'Already clocked in today', `Clocked in at ${existing.checkIn}`);
+    const existingSessions = getRecordSessions(existing);
+    const openSession = existingSessions.find((s) => Boolean(s.checkIn) && !s.checkOut);
+    if (openSession) {
+      notify(
+        'info',
+        'Already clocked in',
+        `Active session started at ${formatTime12(openSession.checkIn)}`
+      );
       return;
     }
 
-    const [hh, mm] = nowTime.split(':').map(Number);
-    const isLate = hh > 9 || (hh === 9 && mm > 45);
-    const status: AttendanceStatus = isHoliday
+    const nextSessions = [...existingSessions, { checkIn: nowTime }];
+    const firstCheckIn = nextSessions[0].checkIn;
+    const [hh, mm] = firstCheckIn.split(':').map(Number);
+    const isFirstLate = hh > 9 || (hh === 9 && mm > 45);
+    const status: AttendanceStatus = existing?.overriddenByAdmin
+      ? existing.status
+      : isHoliday
       ? 'Present'
-      : isLate
+      : isFirstLate
       ? 'Late'
       : 'Present';
 
@@ -286,13 +301,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       id: existing?.id ?? `ATT-${staffId}-${today}`,
       staffId,
       date: today,
-      checkIn: nowTime,
+      checkIn: firstCheckIn,
+      checkOut: undefined,
+      sessions: nextSessions,
       status,
-      notes: isHoliday
+      notes: existing?.notes
+        ? existing.notes
+        : isHoliday
         ? `Holiday shift (${isHoliday.name})`
-        : isLate
+        : isFirstLate
         ? 'Clocked in after 09:45 AM grace window'
         : undefined,
+      overriddenByAdmin: existing?.overriddenByAdmin,
     };
 
     setState((prev) => ({
@@ -302,10 +322,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         : [...prev.attendance, newRecord],
     }));
 
+    const sessionNum = nextSessions.length;
     notify(
       'success',
-      `Clocked in at ${nowTime}`,
-      status === 'Late' ? 'Marked Late (after 09:45 AM)' : 'Shift started'
+      sessionNum > 1
+        ? `Clocked in (Session ${sessionNum}) at ${formatTime12(nowTime)}`
+        : `Clocked in at ${formatTime12(nowTime)}`,
+      sessionNum > 1
+        ? 'New shift session started'
+        : status === 'Late'
+        ? 'Marked Late (after 09:45 AM)'
+        : 'Shift started'
     );
   };
 
@@ -315,27 +342,57 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const existing = state.attendance.find(
       (a) => a.staffId === staffId && a.date === today
     );
-    if (!existing || !existing.checkIn) {
+    const existingSessions = getRecordSessions(existing);
+    const openIdx = existingSessions.findIndex((s) => Boolean(s.checkIn) && !s.checkOut);
+
+    if (!existing || openIdx === -1) {
       notify('error', 'Clock in first', 'Record a clock-in before clocking out.');
       return;
     }
 
-    const [h1, m1] = existing.checkIn.split(':').map(Number);
-    const [h2, m2] = nowTime.split(':').map(Number);
-    const workedMins = h2 * 60 + m2 - (h1 * 60 + m1);
-    const status: AttendanceStatus =
-      !existing.overriddenByAdmin && workedMins > 0 && workedMins < 270
-        ? 'Half Day'
-        : existing.status;
+    const nextSessions = existingSessions.map((s, idx) =>
+      idx === openIdx ? { ...s, checkOut: nowTime } : s
+    );
+    const totalMins = calcRecordWorkedMinutes({
+      ...existing,
+      sessions: nextSessions,
+    });
+    const isHoliday = state.holidays.find((h) => h.date === today);
+    const firstCheckIn = nextSessions[0].checkIn;
+    const [hh, mm] = firstCheckIn.split(':').map(Number);
+    const isFirstLate = hh > 9 || (hh === 9 && mm > 45);
+
+    const status: AttendanceStatus = existing.overriddenByAdmin
+      ? existing.status
+      : isHoliday
+      ? 'Present'
+      : totalMins > 0 && totalMins < 270
+      ? 'Half Day'
+      : isFirstLate
+      ? 'Late'
+      : 'Present';
 
     setState((prev) => ({
       ...prev,
       attendance: prev.attendance.map((a) =>
-        a.id === existing.id ? { ...a, checkOut: nowTime, status } : a
+        a.id === existing.id
+          ? {
+              ...a,
+              checkIn: firstCheckIn,
+              checkOut: nowTime,
+              sessions: nextSessions,
+              status,
+            }
+          : a
       ),
     }));
 
-    notify('success', `Clocked out at ${nowTime}`, `Status: ${status}`);
+    const durLabel = formatMinutesDuration(totalMins);
+    notify(
+      'success',
+      `Clocked out at ${formatTime12(nowTime)}`,
+      `Session ${nextSessions.length} closed${durLabel !== '—' ? ` · Total ${durLabel}` : ''}`
+    );
   };
 
   const upsertAttendance = (
@@ -347,9 +404,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           (input.id && a.id === input.id) ||
           (a.staffId === input.staffId && a.date === input.date)
       );
+      const cleanSessions =
+        input.sessions && input.sessions.length > 0
+          ? input.sessions.filter((s) => Boolean(s.checkIn))
+          : input.checkIn
+          ? [{ checkIn: input.checkIn, checkOut: input.checkOut }]
+          : undefined;
       const next: AttendanceRecord = {
         ...input,
         id: existing?.id ?? input.id ?? `ATT-${input.staffId}-${input.date}`,
+        checkIn: cleanSessions?.[0]?.checkIn ?? input.checkIn,
+        checkOut:
+          cleanSessions && cleanSessions.length > 0
+            ? cleanSessions[cleanSessions.length - 1].checkOut
+            : input.checkOut,
+        sessions: cleanSessions,
         overriddenByAdmin: true,
       };
       return {
@@ -359,7 +428,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : [...prev.attendance, next],
       };
     });
-    notify('success', 'Attendance updated', `${input.date} marked as ${input.status}.`);
+    notify('success', 'Attendance updated', `${input.date} marked as ${input.status}`);
   };
 
   const bulkMarkAttendance = (
@@ -374,26 +443,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const idx = nextAttendance.findIndex(
           (a) => a.staffId === staffId && a.date === date
         );
+        const existingRec = idx >= 0 ? nextAttendance[idx] : undefined;
+        const inTime =
+          status === 'Present' || status === 'Late'
+            ? existingRec?.checkIn ?? (status === 'Late' ? '10:05' : '09:30')
+            : undefined;
+        const outTime =
+          status === 'Present' || status === 'Late'
+            ? existingRec?.checkOut ?? '18:30'
+            : undefined;
         const rec: AttendanceRecord = {
-          id: idx >= 0 ? nextAttendance[idx].id : `ATT-${staffId}-${date}`,
+          id: existingRec ? existingRec.id : `ATT-${staffId}-${date}`,
           staffId,
           date,
-          checkIn:
-            status === 'Present' || status === 'Late'
-              ? idx >= 0 && nextAttendance[idx].checkIn
-                ? nextAttendance[idx].checkIn
-                : status === 'Late'
-                ? '10:05'
-                : '09:30'
-              : undefined,
-          checkOut:
-            status === 'Present' || status === 'Late'
-              ? idx >= 0 && nextAttendance[idx].checkOut
-                ? nextAttendance[idx].checkOut
-                : '18:30'
+          checkIn: inTime,
+          checkOut: outTime,
+          sessions:
+            inTime
+              ? existingRec?.sessions && existingRec.sessions.length > 0
+                ? existingRec.sessions
+                : [{ checkIn: inTime, checkOut: outTime }]
               : undefined,
           status,
-          notes: notes || (idx >= 0 ? nextAttendance[idx].notes : undefined),
+          notes: notes || existingRec?.notes,
           overriddenByAdmin: true,
         };
         if (idx >= 0) nextAttendance[idx] = rec;
@@ -403,8 +475,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
     notify(
       'success',
-      'Bulk attendance updated',
-      `Updated ${staffIds.length} staff records for ${date}.`
+      'Attendance marked',
+      `Updated ${staffIds.length} staff records for ${date}`
     );
   };
 

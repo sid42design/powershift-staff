@@ -15,14 +15,17 @@ import {
 import { ConfirmModal } from '../components/ConfirmModal';
 import { StatusBadge } from '../components/StatusBadge';
 import { useApp } from '../context/AppContext';
-import type { AttendanceRecord, AttendanceStatus } from '../types';
+import type { AttendanceRecord, AttendanceStatus, PunchSession } from '../types';
 import {
-  calcDurationHours,
+  calcRecordDuration,
   exportToCSV,
   formatDate,
   formatMonthLabel,
+  formatSessionsSummary,
   formatTime12,
+  getRecordSessions,
   getTodayISO,
+  isRecordActive,
 } from '../utils/format';
 
 const ALL_STATUSES: AttendanceStatus[] = [
@@ -41,6 +44,15 @@ const STATUS_DOT: Record<AttendanceStatus, string> = {
   Absent: 'var(--ps-red)',
   'On Leave': 'var(--ps-blue)',
   Holiday: 'var(--ps-accent)',
+};
+
+const SHORT_STATUS: Record<AttendanceStatus, string> = {
+  Present: 'P',
+  'Half Day': 'HD',
+  Late: 'L',
+  Absent: 'A',
+  'On Leave': 'LV',
+  Holiday: 'H',
 };
 
 export const AttendanceView: React.FC = () => {
@@ -67,14 +79,15 @@ export const AttendanceView: React.FC = () => {
   const [search, setSearch] = useState('');
   const [viewMode, setViewMode] = useState<'table' | 'calendar'>('table');
 
-  // Edit / Add Attendance Modal (Admin)
+  // Edit / Add Attendance Modal (Admin, supports multiple sessions)
   const [editOpen, setEditOpen] = useState(false);
   const [editingRec, setEditingRec] = useState<AttendanceRecord | null>(null);
   const [formStaffId, setFormStaffId] = useState(staff[0]?.id ?? '');
   const [formDate, setFormDate] = useState(todayISO);
   const [formStatus, setFormStatus] = useState<AttendanceStatus>('Present');
-  const [formIn, setFormIn] = useState('09:30');
-  const [formOut, setFormOut] = useState('18:30');
+  const [formSessions, setFormSessions] = useState<PunchSession[]>([
+    { checkIn: '09:30', checkOut: '18:30' },
+  ]);
   const [formNotes, setFormNotes] = useState('');
 
   // Bulk Mark Modal (Admin)
@@ -158,6 +171,8 @@ export const AttendanceView: React.FC = () => {
   const myTodayRecord = currentUser
     ? attendance.find((a) => a.staffId === currentUser.id && a.date === todayISO)
     : undefined;
+  const myActiveNow = isRecordActive(myTodayRecord);
+  const myTodaySessions = getRecordSessions(myTodayRecord);
 
   const openAddModal = () => {
     setEditingRec(null);
@@ -166,19 +181,20 @@ export const AttendanceView: React.FC = () => {
     );
     setFormDate(todayISO);
     setFormStatus('Present');
-    setFormIn('09:30');
-    setFormOut('18:30');
+    setFormSessions([{ checkIn: '09:30', checkOut: '18:30' }]);
     setFormNotes('');
     setEditOpen(true);
   };
 
   const openEditModal = (rec: AttendanceRecord) => {
+    const sess = getRecordSessions(rec);
     setEditingRec(rec);
     setFormStaffId(rec.staffId);
     setFormDate(rec.date);
     setFormStatus(rec.status);
-    setFormIn(rec.checkIn ?? '');
-    setFormOut(rec.checkOut ?? '');
+    setFormSessions(
+      sess.length > 0 ? sess : [{ checkIn: '09:30', checkOut: '18:30' }]
+    );
     setFormNotes(rec.notes ?? '');
     setEditOpen(true);
   };
@@ -187,13 +203,20 @@ export const AttendanceView: React.FC = () => {
     e.preventDefault();
     const needsTimes =
       formStatus === 'Present' || formStatus === 'Late' || formStatus === 'Half Day';
+    const validSessions = needsTimes
+      ? formSessions.filter((s) => Boolean(s.checkIn))
+      : undefined;
     upsertAttendance({
       id: editingRec?.id,
       staffId: formStaffId,
       date: formDate,
       status: formStatus,
-      checkIn: needsTimes && formIn ? formIn : undefined,
-      checkOut: needsTimes && formOut ? formOut : undefined,
+      checkIn: validSessions?.[0]?.checkIn,
+      checkOut:
+        validSessions && validSessions.length > 0
+          ? validSessions[validSessions.length - 1].checkOut
+          : undefined,
+      sessions: validSessions,
       notes: formNotes.trim() || undefined,
     });
     setEditOpen(false);
@@ -214,9 +237,10 @@ export const AttendanceView: React.FC = () => {
         'Employee ID',
         'Employee Name',
         'Department',
-        'Clock In',
-        'Clock Out',
-        'Duration',
+        'First Clock In',
+        'Last Clock Out',
+        'Sessions',
+        'Total Duration',
         'Status',
         'Adjusted by Admin',
         'Notes',
@@ -230,7 +254,8 @@ export const AttendanceView: React.FC = () => {
           emp?.department ?? '',
           r.checkIn ?? '',
           r.checkOut ?? '',
-          calcDurationHours(r.checkIn, r.checkOut),
+          formatSessionsSummary(r),
+          calcRecordDuration(r),
           r.status,
           r.overriddenByAdmin ? 'Yes' : 'No',
           r.notes ?? '',
@@ -240,36 +265,36 @@ export const AttendanceView: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+    <>
       <div className="page-header">
         <div>
           <h1 className="page-title">{isAdmin ? 'Attendance' : 'My attendance'}</h1>
           <p className="page-subtitle">
             {isAdmin
-              ? 'Inspect daily clock-ins, adjust entries, and export monthly CSV logs'
-              : 'Review your daily shift logs, monthly calendar, and CSV export'}
+              ? 'Review daily sessions, adjust records, and export monthly CSV logs'
+              : 'Clock in or out across sessions, inspect your monthly calendar, and export CSV'}
           </p>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-          {currentUser && !myTodayRecord?.checkIn && (
-            <button
-              className="btn btn-primary btn-sm"
-              onClick={() => clockIn(currentUser.id)}
-            >
-              <LogIn size={14} strokeWidth={1.6} />
-              Clock in
-            </button>
-          )}
-          {currentUser && myTodayRecord?.checkIn && !myTodayRecord?.checkOut && (
-            <button
-              className="btn btn-primary btn-sm"
-              onClick={() => clockOut(currentUser.id)}
-            >
-              <LogOutIcon size={14} strokeWidth={1.6} />
-              Clock out
-            </button>
-          )}
+        <div className="page-actions">
+          {currentUser &&
+            (myActiveNow ? (
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={() => clockOut(currentUser.id)}
+              >
+                <LogOutIcon size={14} strokeWidth={1.6} />
+                Clock out
+              </button>
+            ) : (
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={() => clockIn(currentUser.id)}
+              >
+                <LogIn size={14} strokeWidth={1.6} />
+                {myTodaySessions.length > 0 ? 'Clock in again' : 'Clock in'}
+              </button>
+            ))}
           <button className="btn btn-secondary btn-sm" onClick={handleExportCSV}>
             <Download size={14} strokeWidth={1.6} />
             Export CSV
@@ -292,46 +317,46 @@ export const AttendanceView: React.FC = () => {
         </div>
       </div>
 
-      {/* Inline Status Tallies (No separate container cards) */}
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          gap: '10px 24px',
-          paddingBottom: 18,
-          borderBottom: '1px solid var(--ps-hairline)',
-        }}
-      >
-        {ALL_STATUSES.map((st) => (
-          <div
-            key={st}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              fontSize: 13,
-            }}
-          >
-            <span
+      {/* Distinct Summary Band */}
+      <section className="section-band" aria-label="Attendance status summary" style={{ paddingTop: 14, paddingBottom: 14 }}>
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: '10px 24px',
+          }}
+        >
+          {ALL_STATUSES.map((st) => (
+            <div
+              key={st}
               style={{
-                width: 7,
-                height: 7,
-                borderRadius: '50%',
-                backgroundColor: STATUS_DOT[st],
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                fontSize: 13,
               }}
-            />
-            <span style={{ color: 'var(--ps-text-muted)' }}>{st}</span>
-            <span className="font-accent tabular-nums" style={{ fontWeight: 600, color: '#ffffff' }}>
-              {summary[st]}
-            </span>
-          </div>
-        ))}
-      </div>
+            >
+              <span
+                style={{
+                  width: 7,
+                  height: 7,
+                  borderRadius: '50%',
+                  backgroundColor: STATUS_DOT[st],
+                }}
+              />
+              <span style={{ color: 'var(--ps-text-muted)' }}>{st}</span>
+              <span className="font-accent tabular-nums" style={{ fontWeight: 600, color: '#ffffff' }}>
+                {summary[st]}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
 
-      {/* Unboxed Filter Row */}
+      {/* Filter Row */}
       <div className="filter-row">
-        <div style={{ minWidth: 155 }}>
+        <div className="filter-control">
           <input
             className="input"
             type="month"
@@ -343,10 +368,9 @@ export const AttendanceView: React.FC = () => {
 
         {isAdmin && (
           <select
-            className="select"
+            className="select filter-control"
             value={employeeFilter}
             onChange={(e) => setEmployeeFilter(e.target.value)}
-            style={{ width: 'auto', minWidth: 190 }}
             aria-label="Filter by employee"
           >
             <option value="ALL">All team members</option>
@@ -359,10 +383,9 @@ export const AttendanceView: React.FC = () => {
         )}
 
         <select
-          className="select"
+          className="select filter-control"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as 'ALL' | AttendanceStatus)}
-          style={{ width: 'auto', minWidth: 150 }}
           aria-label="Filter by status"
         >
           <option value="ALL">All statuses</option>
@@ -373,7 +396,7 @@ export const AttendanceView: React.FC = () => {
           ))}
         </select>
 
-        <div style={{ position: 'relative', flex: '1 1 180px', maxWidth: 260 }}>
+        <div className="filter-search">
           <Search
             size={15}
             strokeWidth={1.6}
@@ -394,9 +417,10 @@ export const AttendanceView: React.FC = () => {
           />
         </div>
 
-        <div className="tab-strip" style={{ marginLeft: 'auto' }}>
+        <div className="tab-strip filter-tabs">
           <button
             className={`tab-btn ${viewMode === 'table' ? 'active' : ''}`}
+            style={{ flex: 1 }}
             onClick={() => setViewMode('table')}
           >
             <List size={14} strokeWidth={1.6} />
@@ -404,6 +428,7 @@ export const AttendanceView: React.FC = () => {
           </button>
           <button
             className={`tab-btn ${viewMode === 'calendar' ? 'active' : ''}`}
+            style={{ flex: 1 }}
             onClick={() => setViewMode('calendar')}
           >
             <Calendar size={14} strokeWidth={1.6} />
@@ -412,108 +437,195 @@ export const AttendanceView: React.FC = () => {
         </div>
       </div>
 
-      {/* Table or Calendar View */}
+      {/* Table / Mobile Cards or Calendar */}
       {viewMode === 'table' ? (
-        <div className="table-wrap">
-          <table className="ps-table">
-            <thead>
-              <tr>
-                <th>Date</th>
-                {isAdmin && <th>Employee</th>}
-                <th>Clock in</th>
-                <th>Clock out</th>
-                <th>Duration</th>
-                <th>Status</th>
-                <th>Notes</th>
-                {isAdmin && <th style={{ textAlign: 'right' }}>Actions</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {visibleRecords.length === 0 ? (
+        <>
+          <div className="table-wrap desktop-table-only">
+            <table className="ps-table">
+              <thead>
                 <tr>
-                  <td
-                    colSpan={isAdmin ? 8 : 6}
-                    style={{ textAlign: 'center', padding: 36, color: 'var(--ps-text-muted)' }}
-                  >
-                    No attendance entries match these filters for {formatMonthLabel(monthFilter)}
-                  </td>
+                  <th>Date</th>
+                  {isAdmin && <th>Employee</th>}
+                  <th>Clock in / out sessions</th>
+                  <th>Total hours</th>
+                  <th>Status</th>
+                  <th>Notes</th>
+                  {isAdmin && <th style={{ textAlign: 'right' }}>Actions</th>}
                 </tr>
-              ) : (
-                visibleRecords.map((rec) => {
-                  const emp = staffMap.get(rec.staffId);
-                  return (
-                    <tr key={rec.id}>
-                      <td className="tabular-nums" style={{ fontWeight: 500, color: '#fff' }}>
-                        {formatDate(rec.date)}
-                      </td>
-                      {isAdmin && (
-                        <td>
-                          <div style={{ fontWeight: 600, color: '#fff' }}>
-                            {emp?.name ?? rec.staffId}
-                          </div>
-                          <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
-                            {rec.staffId} · {emp?.department}
-                          </div>
+              </thead>
+              <tbody>
+                {visibleRecords.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={isAdmin ? 7 : 5}
+                      style={{ textAlign: 'center', padding: 36, color: 'var(--ps-text-muted)' }}
+                    >
+                      No attendance entries match these filters for {formatMonthLabel(monthFilter)}
+                    </td>
+                  </tr>
+                ) : (
+                  visibleRecords.map((rec) => {
+                    const emp = staffMap.get(rec.staffId);
+                    const sess = getRecordSessions(rec);
+                    return (
+                      <tr key={rec.id}>
+                        <td className="tabular-nums" style={{ fontWeight: 500, color: '#fff' }}>
+                          {formatDate(rec.date)}
                         </td>
-                      )}
-                      <td className="tabular-nums">{formatTime12(rec.checkIn)}</td>
-                      <td className="tabular-nums">{formatTime12(rec.checkOut)}</td>
-                      <td className="tabular-nums" style={{ color: 'var(--ps-text-muted)' }}>
-                        {calcDurationHours(rec.checkIn, rec.checkOut)}
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <StatusBadge status={rec.status} />
-                          {rec.overriddenByAdmin && (
-                            <span
-                              title="Adjusted by Admin"
-                              style={{
-                                fontSize: 11.5,
-                                color: 'var(--ps-text-muted)',
-                              }}
-                            >
-                              Adjusted
-                            </span>
+                        {isAdmin && (
+                          <td>
+                            <div style={{ fontWeight: 600, color: '#fff' }}>
+                              {emp?.name ?? rec.staffId}
+                            </div>
+                            <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                              {rec.staffId} · {emp?.department}
+                            </div>
+                          </td>
+                        )}
+                        <td className="tabular-nums" style={{ fontSize: 12.5 }}>
+                          {sess.length > 0 ? (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                              {sess.map((s, idx) => (
+                                <span
+                                  key={`${s.checkIn}-${idx}`}
+                                  style={{
+                                    color: !s.checkOut ? 'var(--ps-accent)' : 'var(--ps-text)',
+                                  }}
+                                >
+                                  {formatTime12(s.checkIn)}–
+                                  {s.checkOut ? formatTime12(s.checkOut) : 'Active'}
+                                  {idx < sess.length - 1 ? ',' : ''}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            '—'
                           )}
-                        </div>
-                      </td>
-                      <td style={{ color: 'var(--ps-text-muted)', fontSize: 12.5 }}>
-                        {rec.notes || '—'}
-                      </td>
-                      {isAdmin && (
-                        <td style={{ textAlign: 'right' }}>
-                          <div style={{ display: 'inline-flex', gap: 4 }}>
-                            <button
-                              className="btn-icon"
-                              onClick={() => openEditModal(rec)}
-                              title="Edit entry"
-                              aria-label="Edit entry"
-                            >
-                              <Edit2 size={14} strokeWidth={1.6} />
-                            </button>
-                            <button
-                              className="btn-icon danger"
-                              onClick={() => setDeleteTarget(rec)}
-                              title="Delete entry"
-                              aria-label="Delete entry"
-                            >
-                              <Trash2 size={14} strokeWidth={1.6} />
-                            </button>
+                        </td>
+                        <td className="tabular-nums" style={{ color: 'var(--ps-text-muted)' }}>
+                          {calcRecordDuration(rec)}
+                        </td>
+                        <td>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <StatusBadge status={rec.status} />
+                            {rec.overriddenByAdmin && (
+                              <span
+                                title="Adjusted by Admin"
+                                style={{ fontSize: 11.5, color: 'var(--ps-text-muted)' }}
+                              >
+                                Adjusted
+                              </span>
+                            )}
                           </div>
                         </td>
-                      )}
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                        <td style={{ color: 'var(--ps-text-muted)', fontSize: 12.5 }}>
+                          {rec.notes || '—'}
+                        </td>
+                        {isAdmin && (
+                          <td style={{ textAlign: 'right' }}>
+                            <div style={{ display: 'inline-flex', gap: 4 }}>
+                              <button
+                                className="btn-icon"
+                                onClick={() => openEditModal(rec)}
+                                title="Edit entry"
+                                aria-label="Edit entry"
+                              >
+                                <Edit2 size={14} strokeWidth={1.6} />
+                              </button>
+                              <button
+                                className="btn-icon danger"
+                                onClick={() => setDeleteTarget(rec)}
+                                title="Delete entry"
+                                aria-label="Delete entry"
+                              >
+                                <Trash2 size={14} strokeWidth={1.6} />
+                              </button>
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Stacked Attendance List */}
+          <div className="mobile-row-list">
+            {visibleRecords.length === 0 ? (
+              <div style={{ padding: '28px 0', textAlign: 'center', color: 'var(--ps-text-muted)' }}>
+                No attendance entries match these filters
+              </div>
+            ) : (
+              visibleRecords.map((rec) => {
+                const emp = staffMap.get(rec.staffId);
+                const sess = getRecordSessions(rec);
+                const dur = calcRecordDuration(rec);
+                return (
+                  <div key={rec.id} className="mobile-row-item">
+                    <div className="mobile-row-top">
+                      <div>
+                        <div style={{ fontWeight: 600, color: '#fff' }}>
+                          {isAdmin ? emp?.name ?? rec.staffId : formatDate(rec.date)}
+                        </div>
+                        <div className="tabular-nums" style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                          {isAdmin ? `${formatDate(rec.date)} · ${emp?.department ?? ''}` : emp?.department}
+                        </div>
+                      </div>
+                      <StatusBadge status={rec.status} />
+                    </div>
+
+                    <div className="mobile-row-meta">
+                      <div>
+                        <div style={{ color: 'var(--ps-text-dim)', fontSize: 11.5 }}>Sessions</div>
+                        <div className="tabular-nums" style={{ color: '#fff' }}>
+                          {sess.length > 0 ? formatSessionsSummary(rec) : '—'}
+                        </div>
+                      </div>
+                      <div>
+                        <div style={{ color: 'var(--ps-text-dim)', fontSize: 11.5 }}>Duration</div>
+                        <div className="tabular-nums" style={{ color: 'var(--ps-accent)', fontWeight: 600 }}>
+                          {dur}
+                        </div>
+                      </div>
+                    </div>
+
+                    {rec.notes && (
+                      <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                        {rec.notes}
+                      </div>
+                    )}
+
+                    {isAdmin && (
+                      <div className="mobile-row-actions">
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => openEditModal(rec)}
+                        >
+                          <Edit2 size={13} strokeWidth={1.6} />
+                          Edit
+                        </button>
+                        <button
+                          className="btn btn-danger btn-sm"
+                          onClick={() => setDeleteTarget(rec)}
+                        >
+                          <Trash2 size={13} strokeWidth={1.6} />
+                          Delete
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </>
       ) : (
         <div>
           <div
             style={{
-              paddingBottom: 14,
+              paddingBottom: 12,
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
@@ -531,10 +643,36 @@ export const AttendanceView: React.FC = () => {
             </div>
             {isAdmin && employeeFilter === 'ALL' && (
               <span style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
-                Select a team member above to view their individual calendar
+                Select a team member above to view their calendar
               </span>
             )}
           </div>
+
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '6px 14px',
+              paddingBottom: 12,
+              fontSize: 11.5,
+              color: 'var(--ps-text-muted)',
+            }}
+          >
+            {ALL_STATUSES.map((st) => (
+              <span key={st} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <span
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: '50%',
+                    backgroundColor: STATUS_DOT[st],
+                  }}
+                />
+                {SHORT_STATUS[st]}: {st}
+              </span>
+            ))}
+          </div>
+
           <div className="calendar-grid">
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
               <div key={d} className="calendar-head">
@@ -552,6 +690,7 @@ export const AttendanceView: React.FC = () => {
               );
               const hol = holidayMap.get(dateStr);
               const dayNum = Number(dateStr.slice(-2));
+              const activeStatus = rec?.status ?? (hol ? 'Holiday' : undefined);
               return (
                 <div
                   key={dateStr}
@@ -566,8 +705,7 @@ export const AttendanceView: React.FC = () => {
                       setFormStaffId(calendarTargetStaffId);
                       setFormDate(dateStr);
                       setFormStatus(hol ? 'Holiday' : 'Present');
-                      setFormIn('09:30');
-                      setFormOut('18:30');
+                      setFormSessions([{ checkIn: '09:30', checkOut: '18:30' }]);
                       setFormNotes(hol?.name ?? '');
                       setEditOpen(true);
                     }
@@ -596,35 +734,32 @@ export const AttendanceView: React.FC = () => {
                     >
                       {dayNum}
                     </span>
-                    {isWeekend && !rec && (
-                      <span style={{ fontSize: 10.5, color: 'var(--ps-text-dim)' }}>
-                        Off
+                  </div>
+                  {activeStatus && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      <span className="cal-badge-full">
+                        <StatusBadge status={activeStatus} />
                       </span>
-                    )}
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    {rec ? (
-                      <>
-                        <StatusBadge status={rec.status} />
-                        {rec.checkIn && (
-                          <span
-                            className="tabular-nums"
-                            style={{ fontSize: 11, color: 'var(--ps-text-muted)' }}
-                          >
-                            {rec.checkIn}
-                            {rec.checkOut ? `–${rec.checkOut}` : ''}
-                          </span>
-                        )}
-                      </>
-                    ) : hol ? (
-                      <>
-                        <StatusBadge status="Holiday" />
-                        <span style={{ fontSize: 11, color: 'var(--ps-text-muted)' }}>
-                          {hol.name}
+                      <span
+                        className="badge cal-badge-short"
+                        style={{
+                          backgroundColor: 'rgba(255,255,255,0.06)',
+                          color: STATUS_DOT[activeStatus],
+                          borderColor: 'var(--ps-hairline)',
+                        }}
+                      >
+                        {SHORT_STATUS[activeStatus]}
+                      </span>
+                      {rec && calcRecordDuration(rec) !== '—' && (
+                        <span
+                          className="tabular-nums cal-badge-full"
+                          style={{ fontSize: 10.5, color: 'var(--ps-text-muted)' }}
+                        >
+                          {calcRecordDuration(rec)}
                         </span>
-                      </>
-                    ) : null}
-                  </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -632,7 +767,7 @@ export const AttendanceView: React.FC = () => {
         </div>
       )}
 
-      {/* Admin Add/Edit Attendance Modal */}
+      {/* Admin Add/Edit Attendance Modal (Multi-session editor) */}
       {editOpen && (
         <div className="modal-backdrop" role="dialog" aria-modal="true">
           <div className="modal-card">
@@ -692,25 +827,85 @@ export const AttendanceView: React.FC = () => {
                 {(formStatus === 'Present' ||
                   formStatus === 'Late' ||
                   formStatus === 'Half Day') && (
-                  <div className="grid-2">
-                    <div className="field-group">
-                      <label className="field-label">Clock in</label>
-                      <input
-                        className="input"
-                        type="time"
-                        value={formIn}
-                        onChange={(e) => setFormIn(e.target.value)}
-                      />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <span className="field-label">Clock in / out sessions</span>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() =>
+                          setFormSessions((prev) => [
+                            ...prev,
+                            { checkIn: '14:00', checkOut: '18:30' },
+                          ])
+                        }
+                      >
+                        <Plus size={13} strokeWidth={1.6} />
+                        Add session
+                      </button>
                     </div>
-                    <div className="field-group">
-                      <label className="field-label">Clock out</label>
-                      <input
-                        className="input"
-                        type="time"
-                        value={formOut}
-                        onChange={(e) => setFormOut(e.target.value)}
-                      />
-                    </div>
+                    {formSessions.map((sess, idx) => (
+                      <div
+                        key={idx}
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: '1fr 1fr auto',
+                          gap: 8,
+                          alignItems: 'end',
+                        }}
+                      >
+                        <div className="field-group">
+                          <label className="field-label">Session {idx + 1} in</label>
+                          <input
+                            className="input"
+                            type="time"
+                            value={sess.checkIn}
+                            onChange={(e) =>
+                              setFormSessions((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx ? { ...item, checkIn: e.target.value } : item
+                                )
+                              )
+                            }
+                          />
+                        </div>
+                        <div className="field-group">
+                          <label className="field-label">Session {idx + 1} out</label>
+                          <input
+                            className="input"
+                            type="time"
+                            value={sess.checkOut ?? ''}
+                            onChange={(e) =>
+                              setFormSessions((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx
+                                    ? { ...item, checkOut: e.target.value || undefined }
+                                    : item
+                                )
+                              )
+                            }
+                          />
+                        </div>
+                        {formSessions.length > 1 && (
+                          <button
+                            type="button"
+                            className="btn-icon danger"
+                            onClick={() =>
+                              setFormSessions((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                            aria-label="Remove session"
+                          >
+                            <Trash2 size={14} strokeWidth={1.6} />
+                          </button>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 )}
 
@@ -820,6 +1015,6 @@ export const AttendanceView: React.FC = () => {
         }}
         onCancel={() => setDeleteTarget(null)}
       />
-    </div>
+    </>
   );
 };

@@ -302,10 +302,16 @@ function buildSeedAttendance(): AttendanceRecord[] {
     'PS-006': new Set([22]),
   };
 
-  // Seed Nov 2026 (full month) + Dec 2026 (up to Dec 28)
+  // Seed Nov 2026 (full month) + Dec 2026 (up to Dec 29)
+  const now = new Date();
+  const todayISO = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(
+    2,
+    '0'
+  )}-${String(now.getDate()).padStart(2, '0')}`;
+
   const months: Array<{ year: number; month: number; maxDay: number }> = [
     { year: 2026, month: 11, maxDay: 30 },
-    { year: 2026, month: 12, maxDay: 28 },
+    { year: 2026, month: 12, maxDay: 29 },
   ];
 
   for (const { year, month, maxDay } of months) {
@@ -313,9 +319,9 @@ function buildSeedAttendance(): AttendanceRecord[] {
       const mm = String(month).padStart(2, '0');
       const dd = String(day).padStart(2, '0');
       const dateStr = `${year}-${mm}-${dd}`;
+      if (dateStr === todayISO) continue;
       const dow = new Date(`${dateStr}T00:00:00`).getDay();
 
-      // Skip Sundays (0) & 2nd/4th Saturdays or all Sundays+Saturdays (standard 5-day office week Mon-Fri)
       if (dow === 0 || dow === 6) continue;
 
       if (holidayDates.has(dateStr)) {
@@ -364,6 +370,7 @@ function buildSeedAttendance(): AttendanceRecord[] {
             date: dateStr,
             checkIn: '09:32',
             checkOut: '13:45',
+            sessions: [{ checkIn: '09:32', checkOut: '13:45' }],
             status: 'Half Day',
             notes: 'Personal half-day permission',
           });
@@ -371,48 +378,101 @@ function buildSeedAttendance(): AttendanceRecord[] {
         }
 
         if (month === 12 && lateDays[staffId]?.has(day)) {
+          const inT = `10:${12 + ((i * 5 + day) % 28)}`;
+          const outT = `18:${35 + ((i * 3 + day) % 20)}`;
           records.push({
             id: `ATT-${staffId}-${dateStr}`,
             staffId,
             date: dateStr,
-            checkIn: `10:${12 + ((i * 5 + day) % 28)}`,
-            checkOut: `18:${35 + ((i * 3 + day) % 20)}`,
+            checkIn: inT,
+            checkOut: outT,
+            sessions: [{ checkIn: inT, checkOut: outT }],
             status: 'Late',
             notes: 'Traffic delay',
           });
           continue;
         }
 
+        // Seed realistic multi-session split-shift examples on Dec 28 & Dec 29
+        if (month === 12 && (day === 28 || day === 29) && (staffId === 'PS-002' || staffId === 'PS-003')) {
+          records.push({
+            id: `ATT-${staffId}-${dateStr}`,
+            staffId,
+            date: dateStr,
+            checkIn: '09:18',
+            checkOut: '18:42',
+            sessions: [
+              { checkIn: '09:18', checkOut: '13:05' },
+              { checkIn: '13:55', checkOut: '18:42' },
+            ],
+            status: 'Present',
+            notes: 'Midday break logged',
+          });
+          continue;
+        }
+
         const inMin = String(15 + ((i * 7 + day) % 22)).padStart(2, '0');
         const outMin = String(15 + ((i * 11 + day) % 40)).padStart(2, '0');
+        const inT = `09:${inMin}`;
+        const outT = `18:${outMin}`;
         records.push({
           id: `ATT-${staffId}-${dateStr}`,
           staffId,
           date: dateStr,
-          checkIn: `09:${inMin}`,
-          checkOut: `18:${outMin}`,
+          checkIn: inT,
+          checkOut: outT,
+          sessions: [{ checkIn: inT, checkOut: outT }],
           status: 'Present',
         });
       }
     }
   }
 
-  // Today (2026-12-29): Pre-populate a few teammates clocked in so Admin live status looks realistic,
-  // while leaving PS-002 (Rohan - demo staff login) ready to Clock In live!
-  const alreadyInToday: Array<{ id: string; checkIn: string; status: 'Present' | 'Late' }> = [
-    { id: 'PS-001', checkIn: '09:12', status: 'Present' },
-    { id: 'PS-003', checkIn: '09:28', status: 'Present' },
-    { id: 'PS-005', checkIn: '09:41', status: 'Present' },
-    { id: 'PS-006', checkIn: '10:08', status: 'Late' },
+  // Live today records: leave PS-002 (Rohan) ready to clock in & out multiple times live
+  const alreadyInToday: Array<{
+    id: string;
+    sessions: Array<{ checkIn: string; checkOut?: string }>;
+    status: 'Present' | 'Late';
+    notes?: string;
+  }> = [
+    {
+      id: 'PS-001',
+      sessions: [{ checkIn: '09:12' }],
+      status: 'Present',
+    },
+    {
+      id: 'PS-003',
+      sessions: [
+        { checkIn: '09:15', checkOut: '12:40' },
+        { checkIn: '13:25' },
+      ],
+      status: 'Present',
+      notes: 'Afternoon session active',
+    },
+    {
+      id: 'PS-005',
+      sessions: [{ checkIn: '09:41' }],
+      status: 'Present',
+    },
+    {
+      id: 'PS-006',
+      sessions: [{ checkIn: '10:08' }],
+      status: 'Late',
+      notes: 'Field visit morning start',
+    },
   ];
   for (const entry of alreadyInToday) {
+    const firstIn = entry.sessions[0].checkIn;
+    const lastOut = entry.sessions[entry.sessions.length - 1].checkOut;
     records.push({
-      id: `ATT-${entry.id}-2026-12-29`,
+      id: `ATT-${entry.id}-${todayISO}`,
       staffId: entry.id,
-      date: '2026-12-29',
-      checkIn: entry.checkIn,
+      date: todayISO,
+      checkIn: firstIn,
+      checkOut: lastOut,
+      sessions: entry.sessions,
       status: entry.status,
-      notes: entry.status === 'Late' ? 'Field visit morning start' : undefined,
+      notes: entry.notes,
     });
   }
 

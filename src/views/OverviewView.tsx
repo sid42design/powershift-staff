@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
-  Check,
   Download,
   LogIn,
   LogOut as LogOutIcon,
   X,
+  Check,
 } from 'lucide-react';
 import type { NavTab } from '../components/Layout';
 import { PayslipModal } from '../components/PayslipModal';
@@ -13,12 +13,15 @@ import { StatusBadge } from '../components/StatusBadge';
 import { useApp } from '../context/AppContext';
 import type { PayrollEntry } from '../types';
 import {
-  calcDurationHours,
+  calcRecordDuration,
   formatDate,
   formatINR,
   formatMonthLabel,
+  formatSessionsSummary,
   formatTime12,
+  getRecordSessions,
   getTodayISO,
+  isRecordActive,
 } from '../utils/format';
 import { downloadPayslipPDF } from '../utils/payslipPdf';
 
@@ -63,6 +66,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
   const myTodayRecord = attendance.find(
     (a) => a.staffId === currentUser.id && a.date === todayISO
   );
+  const myTodaySessions = getRecordSessions(myTodayRecord);
+  const myActiveNow = isRecordActive(myTodayRecord);
+  const myTodayWorked = calcRecordDuration(myTodayRecord);
 
   const myMonthAttendance = attendance.filter(
     (a) => a.staffId === currentUser.id && a.date.startsWith(currentMonth)
@@ -102,7 +108,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
   if (!isAdmin) {
     // STAFF OVERVIEW
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
+      <>
         <div className="page-header">
           <div>
             <h1 className="page-title">My workspace</h1>
@@ -110,153 +116,195 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
               {currentUser.name} · {currentUser.designation} · {currentUser.location}
             </p>
           </div>
-          <button
-            className="btn btn-secondary btn-sm"
-            onClick={() => onNavigate('leave')}
+          <div className="page-actions">
+            <button
+              className="btn btn-secondary btn-sm"
+              onClick={() => onNavigate('leave')}
+            >
+              Request leave
+              <ArrowRight size={14} strokeWidth={1.6} />
+            </button>
+          </div>
+        </div>
+
+        {/* Distinct Shift Console Band (Supports multiple clock-ins & clock-outs per day) */}
+        <section className="shift-console-band" aria-label="Daily attendance clock">
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 18,
+            }}
           >
-            Request leave
-            <ArrowRight size={14} strokeWidth={1.6} />
-          </button>
-        </div>
+            <div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  color: 'var(--ps-accent)',
+                }}
+              >
+                <span
+                  style={{
+                    width: 7,
+                    height: 7,
+                    borderRadius: '50%',
+                    backgroundColor: myActiveNow ? 'var(--ps-accent)' : 'var(--ps-text-dim)',
+                  }}
+                />
+                <span>
+                  {myActiveNow
+                    ? 'Active shift session'
+                    : myTodaySessions.length > 0
+                    ? `Clocked out · ${myTodaySessions.length} session${
+                        myTodaySessions.length === 1 ? '' : 's'
+                      } today`
+                    : `Today · ${formatDate(todayISO)}`}
+                </span>
+              </div>
 
-        {/* Open Live Shift Bar (no boxed card) */}
-        <div
-          style={{
-            padding: '8px 0 24px',
-            borderBottom: '1px solid var(--ps-hairline)',
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 20,
-          }}
-        >
-          <div>
-            <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ps-accent)' }}>
-              Today · {formatDate(todayISO)}
+              <div
+                className="font-accent tabular-nums"
+                style={{
+                  fontSize: 36,
+                  fontWeight: 600,
+                  color: '#ffffff',
+                  marginTop: 6,
+                  lineHeight: 1.08,
+                  letterSpacing: '-0.02em',
+                }}
+              >
+                {liveClockStr}
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 10,
+                  marginTop: 10,
+                  fontSize: 13,
+                  color: 'var(--ps-text-muted)',
+                }}
+              >
+                {todayHoliday ? (
+                  <StatusBadge status="Holiday" />
+                ) : myTodayRecord ? (
+                  <StatusBadge status={myTodayRecord.status} />
+                ) : (
+                  <span className="badge badge-neutral">Not clocked in</span>
+                )}
+
+                {myTodayWorked !== '—' && (
+                  <span className="tabular-nums">
+                    Total logged: <strong style={{ color: '#fff' }}>{myTodayWorked}</strong>
+                  </span>
+                )}
+                {todayHoliday && <span>{todayHoliday.name}</span>}
+              </div>
             </div>
-            <div
-              className="font-accent tabular-nums"
-              style={{
-                fontSize: 38,
-                fontWeight: 600,
-                color: '#ffffff',
-                marginTop: 4,
-                lineHeight: 1.08,
-                letterSpacing: '-0.02em',
-              }}
-            >
-              {liveClockStr}
-            </div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: 12,
-                marginTop: 12,
-                fontSize: 13,
-                color: 'var(--ps-text-muted)',
-              }}
-            >
-              {todayHoliday ? (
-                <StatusBadge status="Holiday" />
-              ) : myTodayRecord ? (
-                <StatusBadge status={myTodayRecord.status} />
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              {myActiveNow ? (
+                <button
+                  className="btn btn-primary"
+                  onClick={() => clockOut(currentUser.id)}
+                >
+                  <LogOutIcon size={16} strokeWidth={1.6} />
+                  Clock out
+                </button>
               ) : (
-                <span className="badge badge-neutral">Not clocked in</span>
+                <button
+                  className="btn btn-primary"
+                  onClick={() => clockIn(currentUser.id)}
+                >
+                  <LogIn size={16} strokeWidth={1.6} />
+                  {myTodaySessions.length > 0 ? 'Clock in again' : 'Clock in'}
+                </button>
               )}
-
-              {myTodayRecord?.checkIn && (
-                <span className="tabular-nums">
-                  In <strong style={{ color: '#fff' }}>{formatTime12(myTodayRecord.checkIn)}</strong>
-                </span>
-              )}
-              {myTodayRecord?.checkOut && (
-                <span className="tabular-nums">
-                  Out <strong style={{ color: '#fff' }}>{formatTime12(myTodayRecord.checkOut)}</strong> ·{' '}
-                  {calcDurationHours(myTodayRecord.checkIn, myTodayRecord.checkOut)}
-                </span>
-              )}
-              {todayHoliday && <span>{todayHoliday.name}</span>}
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {!myTodayRecord?.checkIn ? (
-              <button
-                className="btn btn-primary"
-                onClick={() => clockIn(currentUser.id)}
-              >
-                <LogIn size={16} strokeWidth={1.6} />
-                Clock in
-              </button>
-            ) : !myTodayRecord?.checkOut ? (
-              <button
-                className="btn btn-primary"
-                onClick={() => clockOut(currentUser.id)}
-              >
-                <LogOutIcon size={16} strokeWidth={1.6} />
-                Clock out
-              </button>
-            ) : (
-              <span
-                className="badge badge-green"
-                style={{ padding: '9px 14px', fontSize: 13 }}
-              >
-                <Check size={15} strokeWidth={1.8} />
-                Shift completed
-              </span>
-            )}
-          </div>
-        </div>
+          {myTodaySessions.length > 0 && (
+            <div className="session-list">
+              {myTodaySessions.map((sess, idx) => {
+                const isOpen = !sess.checkOut;
+                return (
+                  <span
+                    key={`${sess.checkIn}-${idx}`}
+                    className={`session-pill tabular-nums ${isOpen ? 'active' : ''}`}
+                  >
+                    <span style={{ color: isOpen ? 'var(--ps-accent)' : 'var(--ps-text-muted)' }}>
+                      #{idx + 1}
+                    </span>
+                    <span>
+                      {formatTime12(sess.checkIn)} –{' '}
+                      {sess.checkOut ? formatTime12(sess.checkOut) : 'Active'}
+                    </span>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+        </section>
 
-        {/* Hairline Metric Strip */}
-        <div className="metric-strip" style={{ borderTop: 'none', marginTop: -28 }}>
-          <div className="metric-cell">
-            <div className="metric-label">{formatMonthLabel(currentMonth)} days</div>
-            <div className="metric-value tabular-nums">{myPresentCount} days</div>
-            <div className="metric-sub">
-              {myLateCount} late arrival{myLateCount === 1 ? '' : 's'} this month
+        {/* Distinct KPI Summary Band */}
+        <section className="section-band" aria-label="Monthly summary" style={{ marginTop: -28 }}>
+          <div className="metric-strip">
+            <div className="metric-cell">
+              <div className="metric-label">{formatMonthLabel(currentMonth)}</div>
+              <div className="metric-value tabular-nums">{myPresentCount} days</div>
+              <div className="metric-sub">
+                {myLateCount} late arrival{myLateCount === 1 ? '' : 's'}
+              </div>
             </div>
-          </div>
 
-          <div className="metric-cell">
-            <div className="metric-label">Casual leave</div>
-            <div className="metric-value tabular-nums">
-              {currentUser.leaveBalances.casual} days
+            <div className="metric-cell">
+              <div className="metric-label">Casual leave</div>
+              <div className="metric-value tabular-nums">
+                {currentUser.leaveBalances.casual} days
+              </div>
+              <div className="metric-sub">Available balance</div>
             </div>
-            <div className="metric-sub">Available balance</div>
-          </div>
 
-          <div className="metric-cell">
-            <div className="metric-label">Sick &amp; earned leave</div>
-            <div className="metric-value tabular-nums">
-              {currentUser.leaveBalances.sick} SL · {currentUser.leaveBalances.earned} EL
+            <div className="metric-cell">
+              <div className="metric-label">Sick &amp; earned</div>
+              <div className="metric-value tabular-nums">
+                {currentUser.leaveBalances.sick} SL · {currentUser.leaveBalances.earned} EL
+              </div>
+              <div className="metric-sub">
+                {currentUser.leaveBalances.sick + currentUser.leaveBalances.earned} days remaining
+              </div>
             </div>
-            <div className="metric-sub">
-              {currentUser.leaveBalances.sick + currentUser.leaveBalances.earned} days remaining
-            </div>
-          </div>
 
-          <div className="metric-cell">
-            <div className="metric-label">Latest net pay</div>
-            <div className="metric-value tabular-nums">
-              {myLatestSlip ? formatINR(myLatestSlip.netPay) : '—'}
-            </div>
-            <div className="metric-sub">
-              {myLatestSlip
-                ? `${formatMonthLabel(myLatestSlip.month)} · ${myLatestSlip.paymentStatus}`
-                : 'No payslip issued'}
+            <div className="metric-cell">
+              <div className="metric-label">Latest net pay</div>
+              <div className="metric-value tabular-nums">
+                {myLatestSlip ? formatINR(myLatestSlip.netPay) : '—'}
+              </div>
+              <div className="metric-sub">
+                {myLatestSlip
+                  ? `${formatMonthLabel(myLatestSlip.month)} · ${myLatestSlip.paymentStatus}`
+                  : 'No payslip issued'}
+              </div>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Open Two-Column Split */}
-        <div className="grid-2">
-          <div>
+        {/* Distinct Content Sections Split */}
+        <div className="split-columns">
+          <section className="section-block">
             <div className="section-head">
-              <h2 className="section-title">Recent attendance</h2>
+              <h2 className="section-title">
+                <span className="section-dot" />
+                Recent attendance
+              </h2>
               <button
                 className="btn btn-ghost btn-sm"
                 onClick={() => onNavigate('attendance')}
@@ -264,12 +312,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                 View all
               </button>
             </div>
-            <div className="table-wrap">
+
+            <div className="table-wrap desktop-table-only">
               <table className="ps-table">
                 <thead>
                   <tr>
                     <th>Date</th>
-                    <th>Hours logged</th>
+                    <th>Sessions</th>
+                    <th>Total</th>
                     <th>Status</th>
                   </tr>
                 </thead>
@@ -278,45 +328,81 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                     .slice()
                     .sort((a, b) => b.date.localeCompare(a.date))
                     .slice(0, 6)
-                    .map((rec) => (
-                      <tr key={rec.id}>
-                        <td className="tabular-nums" style={{ color: '#fff', fontWeight: 500 }}>
-                          {formatDate(rec.date)}
-                        </td>
-                        <td className="tabular-nums" style={{ color: 'var(--ps-text-muted)' }}>
-                          {rec.checkIn
-                            ? `${formatTime12(rec.checkIn)} – ${formatTime12(rec.checkOut)}`
-                            : rec.notes || '—'}
-                        </td>
-                        <td>
-                          <StatusBadge status={rec.status} />
-                        </td>
-                      </tr>
-                    ))}
+                    .map((rec) => {
+                      const sess = getRecordSessions(rec);
+                      return (
+                        <tr key={rec.id}>
+                          <td className="tabular-nums" style={{ color: '#fff', fontWeight: 500 }}>
+                            {formatDate(rec.date)}
+                          </td>
+                          <td className="tabular-nums" style={{ color: 'var(--ps-text-muted)', fontSize: 12.5 }}>
+                            {sess.length > 0 ? formatSessionsSummary(rec) : rec.notes || '—'}
+                          </td>
+                          <td className="tabular-nums" style={{ color: '#fff' }}>
+                            {calcRecordDuration(rec)}
+                          </td>
+                          <td>
+                            <StatusBadge status={rec.status} />
+                          </td>
+                        </tr>
+                      );
+                    })}
                 </tbody>
               </table>
             </div>
-          </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
+            {/* Mobile stacked rows */}
+            <div className="mobile-row-list">
+              {myMonthAttendance
+                .slice()
+                .sort((a, b) => b.date.localeCompare(a.date))
+                .slice(0, 5)
+                .map((rec) => {
+                  const sess = getRecordSessions(rec);
+                  return (
+                    <div key={rec.id} className="mobile-row-item">
+                      <div className="mobile-row-top">
+                        <strong className="tabular-nums" style={{ color: '#fff' }}>
+                          {formatDate(rec.date)}
+                        </strong>
+                        <StatusBadge status={rec.status} />
+                      </div>
+                      <div style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
+                        {sess.length > 0 ? formatSessionsSummary(rec) : rec.notes || 'No punches'}
+                      </div>
+                      {calcRecordDuration(rec) !== '—' && (
+                        <div className="tabular-nums" style={{ fontSize: 12, color: 'var(--ps-accent)' }}>
+                          Total {calcRecordDuration(rec)} ({sess.length} session
+                          {sess.length === 1 ? '' : 's'})
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+            </div>
+          </section>
+
+          <div
+            className="split-col-secondary"
+            style={{ display: 'flex', flexDirection: 'column', gap: 32 }}
+          >
             {myLatestSlip && (
-              <div>
+              <section className="section-block">
                 <div className="section-head">
-                  <div>
-                    <h2 className="section-title">
-                      Latest payslip · {formatMonthLabel(myLatestSlip.month)}
-                    </h2>
-                  </div>
+                  <h2 className="section-title">
+                    <span className="section-dot" />
+                    Latest payslip · {formatMonthLabel(myLatestSlip.month)}
+                  </h2>
                   <StatusBadge status={myLatestSlip.paymentStatus} />
                 </div>
 
                 <div
+                  className="payslip-summary-band"
                   style={{
                     display: 'grid',
                     gridTemplateColumns: 'repeat(3, 1fr)',
                     gap: 12,
-                    padding: '16px 0',
-                    borderBottom: '1px solid var(--ps-hairline)',
+                    marginTop: 12,
                   }}
                 >
                   <div>
@@ -354,12 +440,15 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                     View payslip
                   </button>
                 </div>
-              </div>
+              </section>
             )}
 
-            <div>
+            <section className="section-block">
               <div className="section-head">
-                <h2 className="section-title">Upcoming holidays</h2>
+                <h2 className="section-title">
+                  <span className="section-dot" />
+                  Upcoming holidays
+                </h2>
                 <button
                   className="btn btn-ghost btn-sm"
                   onClick={() => onNavigate('holidays')}
@@ -397,7 +486,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                   ))
                 )}
               </div>
-            </div>
+            </section>
           </div>
         </div>
 
@@ -406,13 +495,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
           staff={currentUser}
           onClose={() => setSelectedSlip(null)}
         />
-      </div>
+      </>
     );
   }
 
   // ADMIN OVERVIEW
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
+    <>
       <div className="page-header">
         <div>
           <h1 className="page-title">Team overview</h1>
@@ -420,7 +509,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
             {formatDate(todayISO)} · {activeStaff.length} active staff across Bengaluru HQ and remote
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <div className="page-actions">
           <button
             className="btn btn-secondary btn-sm"
             onClick={() => onNavigate('attendance')}
@@ -437,50 +526,53 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
         </div>
       </div>
 
-      {/* Hairline KPI Strip */}
-      <div className="metric-strip" style={{ borderTop: 'none', marginTop: -28 }}>
-        <div className="metric-cell">
-          <div className="metric-label">Active team</div>
-          <div className="metric-value tabular-nums">{activeStaff.length}</div>
-          <div className="metric-sub">
-            {presentToday} clocked in · {onLeaveToday} on leave
+      {/* Distinct Admin KPI Band */}
+      <section className="section-band" aria-label="Operations summary">
+        <div className="metric-strip">
+          <div className="metric-cell">
+            <div className="metric-label">Active team</div>
+            <div className="metric-value tabular-nums">{activeStaff.length}</div>
+            <div className="metric-sub">
+              {presentToday} clocked in · {onLeaveToday} on leave
+            </div>
+          </div>
+
+          <div className="metric-cell">
+            <div className="metric-label">Pending leave</div>
+            <div className="metric-value tabular-nums">{pendingLeaves.length}</div>
+            <div className="metric-sub">
+              {pendingLeaves.length > 0 ? 'Awaiting approval' : 'All reviewed'}
+            </div>
+          </div>
+
+          <div className="metric-cell">
+            <div className="metric-label">{formatMonthLabel(currentMonth)}</div>
+            <div className="metric-value tabular-nums">{formatINR(monthNetTotal)}</div>
+            <div className="metric-sub">
+              {monthPayroll.length} employee slips
+            </div>
+          </div>
+
+          <div className="metric-cell">
+            <div className="metric-label">Next holiday</div>
+            <div className="metric-value" style={{ fontSize: 18 }}>
+              {upcomingHolidays[0]?.name ?? 'None'}
+            </div>
+            <div className="metric-sub">
+              {upcomingHolidays[0]
+                ? `${formatDate(upcomingHolidays[0].date)} · ${upcomingHolidays[0].location}`
+                : 'Add dates in Holidays'}
+            </div>
           </div>
         </div>
+      </section>
 
-        <div className="metric-cell">
-          <div className="metric-label">Pending leave</div>
-          <div className="metric-value tabular-nums">{pendingLeaves.length}</div>
-          <div className="metric-sub">
-            {pendingLeaves.length > 0 ? 'Awaiting approval' : 'No pending requests'}
-          </div>
-        </div>
-
-        <div className="metric-cell">
-          <div className="metric-label">{formatMonthLabel(currentMonth)} payroll</div>
-          <div className="metric-value tabular-nums">{formatINR(monthNetTotal)}</div>
-          <div className="metric-sub">
-            {monthPayroll.length} employee slips
-          </div>
-        </div>
-
-        <div className="metric-cell">
-          <div className="metric-label">Next holiday</div>
-          <div className="metric-value" style={{ fontSize: 18 }}>
-            {upcomingHolidays[0]?.name ?? 'None'}
-          </div>
-          <div className="metric-sub">
-            {upcomingHolidays[0]
-              ? `${formatDate(upcomingHolidays[0].date)} · ${upcomingHolidays[0].location}`
-              : 'Add dates in Holidays'}
-          </div>
-        </div>
-      </div>
-
-      {/* Open Two-Column Split */}
-      <div className="grid-2">
-        <div>
+      {/* Distinct Two-Column Operations Split */}
+      <div className="split-columns">
+        <section className="section-block">
           <div className="section-head">
             <h2 className="section-title">
+              <span className="section-dot" />
               Today&apos;s attendance · {formatDate(todayISO)}
             </h2>
             <button
@@ -490,18 +582,20 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
               Manage logs
             </button>
           </div>
-          <div className="table-wrap">
+
+          <div className="table-wrap desktop-table-only">
             <table className="ps-table">
               <thead>
                 <tr>
                   <th>Employee</th>
-                  <th>Clock in / out</th>
+                  <th>Sessions</th>
                   <th>Status</th>
                 </tr>
               </thead>
               <tbody>
                 {activeStaff.map((member) => {
                   const rec = todayRecordsMap.get(member.id);
+                  const sess = getRecordSessions(rec);
                   return (
                     <tr key={member.id}>
                       <td>
@@ -510,12 +604,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                           {member.department}
                         </div>
                       </td>
-                      <td className="tabular-nums" style={{ color: 'var(--ps-text-muted)' }}>
-                        {rec?.checkIn
-                          ? `${formatTime12(rec.checkIn)}${
-                              rec.checkOut ? ` – ${formatTime12(rec.checkOut)}` : ' (Active)'
-                            }`
-                          : '—'}
+                      <td className="tabular-nums" style={{ color: 'var(--ps-text-muted)', fontSize: 12.5 }}>
+                        {sess.length > 0 ? formatSessionsSummary(rec) : '—'}
                       </td>
                       <td>
                         {rec ? (
@@ -532,11 +622,46 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
               </tbody>
             </table>
           </div>
-        </div>
 
-        <div>
+          {/* Mobile Attendance Roster */}
+          <div className="mobile-row-list">
+            {activeStaff.map((member) => {
+              const rec = todayRecordsMap.get(member.id);
+              const sess = getRecordSessions(rec);
+              return (
+                <div key={member.id} className="mobile-row-item">
+                  <div className="mobile-row-top">
+                    <div>
+                      <div style={{ fontWeight: 600, color: '#fff' }}>{member.name}</div>
+                      <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                        {member.department}
+                      </div>
+                    </div>
+                    {rec ? (
+                      <StatusBadge status={rec.status} />
+                    ) : todayHoliday ? (
+                      <StatusBadge status="Holiday" />
+                    ) : (
+                      <span className="badge badge-neutral">Not clocked in</span>
+                    )}
+                  </div>
+                  {sess.length > 0 && (
+                    <div className="tabular-nums" style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                      {formatSessionsSummary(rec)}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="section-block split-col-secondary">
           <div className="section-head">
-            <h2 className="section-title">Pending leave requests</h2>
+            <h2 className="section-title">
+              <span className="section-dot" />
+              Pending leave requests
+            </h2>
             <button
               className="btn btn-ghost btn-sm"
               onClick={() => onNavigate('leave')}
@@ -608,8 +733,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
               })
             )}
           </div>
-        </div>
+        </section>
       </div>
-    </div>
+    </>
   );
 };

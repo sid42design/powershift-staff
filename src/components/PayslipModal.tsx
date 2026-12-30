@@ -185,7 +185,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(4, 1fr)',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))',
                   gap: 12,
                   paddingBottom: 16,
                   borderBottom: '1px solid var(--ps-hairline)',

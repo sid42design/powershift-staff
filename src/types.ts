@@ -50,12 +50,18 @@ export interface StaffMember {
   salary: SalaryStructure;
 }
 
+export interface PunchSession {
+  checkIn: string;           // HH:mm (24h)
+  checkOut?: string;         // HH:mm (24h)
+}
+
 export interface AttendanceRecord {
   id: string;
   staffId: string;
   date: string;              // YYYY-MM-DD
-  checkIn?: string;          // HH:mm (24h)
-  checkOut?: string;         // HH:mm (24h)
+  checkIn?: string;          // First clock-in HH:mm (24h)
+  checkOut?: string;         // Last clock-out HH:mm (24h)
+  sessions?: PunchSession[]; // Individual punch-in / punch-out intervals
   status: AttendanceStatus;
   notes?: string;
   overriddenByAdmin?: boolean;

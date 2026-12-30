@@ -1,4 +1,4 @@
-import type { Holiday } from '../types';
+import type { AttendanceRecord, Holiday, PunchSession } from '../types';
 
 export function formatINR(amount: number): string {
   return new Intl.NumberFormat('en-IN', {
@@ -39,15 +39,67 @@ export function formatTime12(time24?: string): string {
   return `${String(hr12).padStart(2, '0')}:${String(mm).padStart(2, '0')} ${suffix}`;
 }
 
-export function calcDurationHours(checkIn?: string, checkOut?: string): string {
-  if (!checkIn || !checkOut) return '—';
+export function diffMinutes(checkIn?: string, checkOut?: string): number {
+  if (!checkIn || !checkOut) return 0;
   const [h1, m1] = checkIn.split(':').map(Number);
   const [h2, m2] = checkOut.split(':').map(Number);
   const mins = h2 * 60 + m2 - (h1 * 60 + m1);
-  if (mins <= 0) return '—';
-  const hrs = Math.floor(mins / 60);
-  const rem = mins % 60;
+  return mins > 0 ? mins : 0;
+}
+
+export function formatMinutesDuration(totalMinutes: number): string {
+  if (totalMinutes <= 0) return '—';
+  const hrs = Math.floor(totalMinutes / 60);
+  const rem = totalMinutes % 60;
   return `${hrs}h ${String(rem).padStart(2, '0')}m`;
+}
+
+export function calcDurationHours(checkIn?: string, checkOut?: string): string {
+  return formatMinutesDuration(diffMinutes(checkIn, checkOut));
+}
+
+export function getRecordSessions(
+  record?: Pick<AttendanceRecord, 'checkIn' | 'checkOut' | 'sessions'> | null
+): PunchSession[] {
+  if (!record) return [];
+  if (record.sessions && record.sessions.length > 0) return record.sessions;
+  if (record.checkIn) {
+    return [{ checkIn: record.checkIn, checkOut: record.checkOut }];
+  }
+  return [];
+}
+
+export function isRecordActive(
+  record?: Pick<AttendanceRecord, 'checkIn' | 'checkOut' | 'sessions'> | null
+): boolean {
+  const sessions = getRecordSessions(record);
+  return sessions.some((s) => Boolean(s.checkIn) && !s.checkOut);
+}
+
+export function calcRecordWorkedMinutes(
+  record?: Pick<AttendanceRecord, 'checkIn' | 'checkOut' | 'sessions'> | null
+): number {
+  const sessions = getRecordSessions(record);
+  return sessions.reduce((sum, s) => sum + diffMinutes(s.checkIn, s.checkOut), 0);
+}
+
+export function calcRecordDuration(
+  record?: Pick<AttendanceRecord, 'checkIn' | 'checkOut' | 'sessions'> | null
+): string {
+  return formatMinutesDuration(calcRecordWorkedMinutes(record));
+}
+
+export function formatSessionsSummary(
+  record?: Pick<AttendanceRecord, 'checkIn' | 'checkOut' | 'sessions'> | null
+): string {
+  const sessions = getRecordSessions(record);
+  if (sessions.length === 0) return '—';
+  return sessions
+    .map(
+      (s) =>
+        `${formatTime12(s.checkIn)} – ${s.checkOut ? formatTime12(s.checkOut) : 'Active'}`
+    )
+    .join(', ');
 }
 
 export function getTodayISO(): string {

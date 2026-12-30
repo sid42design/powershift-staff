@@ -19,10 +19,12 @@ export const LoginView: React.FC = () => {
   const [password, setPassword] = useState('password123');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [suggestedRole, setSuggestedRole] = useState<Role | null>(null);
 
   const handlePortalSwitch = (role: Role) => {
     setPortalRole(role);
     setError(null);
+    setSuggestedRole(null);
     if (role === 'admin') {
       setIdentifier('admin@powershift.in');
       setPassword('password123');
@@ -35,9 +37,24 @@ export const LoginView: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSuggestedRole(null);
     const res = login(identifier, password, portalRole);
     if (!res.ok) {
       setError(res.error ?? 'Unable to sign in. Check your credentials and try again.');
+      if (res.suggestedRole) {
+        setSuggestedRole(res.suggestedRole);
+      }
+    }
+  };
+
+  const handleSwitchAndRetry = () => {
+    if (!suggestedRole) return;
+    setPortalRole(suggestedRole);
+    setError(null);
+    setSuggestedRole(null);
+    const res = login(identifier, password, suggestedRole);
+    if (!res.ok) {
+      setError(res.error ?? 'Unable to sign in.');
     }
   };
 
@@ -45,17 +62,19 @@ export const LoginView: React.FC = () => {
 
   return (
     <div className="login-shell">
-      {/* Left Brand & Demo Accounts Pane */}
+      {/* Left Brand & Demo Accounts Pane (sits below sign-in form on mobile) */}
       <div className="login-brand-pane">
         <div>
-          <PowershiftLogo height={26} variant="dark-ui" accentMark={true} />
+          <div className="desktop-only-logo">
+            <PowershiftLogo height={26} variant="dark-ui" accentMark={true} />
+          </div>
           <h1
             className="font-accent"
             style={{
-              margin: '32px 0 0',
-              fontSize: 34,
+              margin: '28px 0 0',
+              fontSize: 32,
               fontWeight: 600,
-              lineHeight: 1.12,
+              lineHeight: 1.14,
               letterSpacing: '-0.03em',
               color: '#ffffff',
               maxWidth: 420,
@@ -65,20 +84,19 @@ export const LoginView: React.FC = () => {
           </h1>
           <p
             style={{
-              marginTop: 14,
-              fontSize: 14.5,
+              marginTop: 12,
+              fontSize: 14,
               color: 'var(--ps-text-muted)',
               lineHeight: 1.6,
               maxWidth: 420,
             }}
           >
-            Sign in as a team member to clock your shift, request time off, and
-            download payslips, or open the Admin portal to manage schedules and
-            monthly runs.
+            Clock in and out across multiple shift sessions each day, apply for
+            leave, view company holidays, and download monthly payslips.
           </p>
         </div>
 
-        {/* Hairline-divided demo accounts (no container boxes) */}
+        {/* Hairline-divided demo accounts */}
         <div style={{ maxWidth: 460 }}>
           <div
             style={{
@@ -111,6 +129,7 @@ export const LoginView: React.FC = () => {
                     setIdentifier(member.email);
                     setPassword(member.password);
                     setError(null);
+                    setSuggestedRole(null);
                   }}
                   style={{
                     width: '100%',
@@ -174,10 +193,17 @@ export const LoginView: React.FC = () => {
         </div>
       </div>
 
-      {/* Right Sign-In Pane */}
+      {/* Right Sign-In Pane (sits FIRST above the fold on mobile) */}
       <div className="login-form-pane">
         <div style={{ width: '100%', maxWidth: 380 }}>
-          <div style={{ marginBottom: 24 }}>
+          <div className="mobile-only-brand">
+            <PowershiftLogo height={22} variant="dark-ui" accentMark={true} />
+            <span style={{ fontSize: 12, color: 'var(--ps-text-muted)', fontWeight: 500 }}>
+              Team Ops
+            </span>
+          </div>
+
+          <div style={{ marginBottom: 22 }}>
             <h2
               className="font-accent"
               style={{
@@ -197,14 +223,14 @@ export const LoginView: React.FC = () => {
                 color: 'var(--ps-text-muted)',
               }}
             >
-              Choose your role portal and enter your work email or employee ID
+              Choose your role portal and enter your work email or ID
             </p>
           </div>
 
           {/* Underline Role Switcher */}
           <div
             className="tab-strip"
-            style={{ width: '100%', marginBottom: 24 }}
+            style={{ width: '100%', marginBottom: 22 }}
             role="tablist"
           >
             <button
@@ -242,23 +268,35 @@ export const LoginView: React.FC = () => {
                 padding: '10px 12px',
                 fontSize: 13,
                 display: 'flex',
-                alignItems: 'flex-start',
+                flexDirection: 'column',
                 gap: 8,
                 marginBottom: 18,
               }}
             >
-              <AlertCircle
-                size={16}
-                strokeWidth={1.6}
-                style={{ marginTop: 2, flexShrink: 0, color: 'var(--ps-red)' }}
-              />
-              <span>{error}</span>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                <AlertCircle
+                  size={16}
+                  strokeWidth={1.6}
+                  style={{ marginTop: 2, flexShrink: 0, color: 'var(--ps-red)' }}
+                />
+                <span>{error}</span>
+              </div>
+              {suggestedRole && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={handleSwitchAndRetry}
+                  style={{ alignSelf: 'flex-start', marginLeft: 24 }}
+                >
+                  Switch to {suggestedRole === 'admin' ? 'Admin' : 'Staff'} portal &amp; sign in
+                </button>
+              )}
             </div>
           )}
 
           <form
             onSubmit={handleSubmit}
-            style={{ display: 'flex', flexDirection: 'column', gap: 18 }}
+            style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
           >
             <div className="field-group">
               <label className="field-label" htmlFor="login-identifier">
@@ -274,6 +312,7 @@ export const LoginView: React.FC = () => {
                 onChange={(e) => {
                   setIdentifier(e.target.value);
                   setError(null);
+                  setSuggestedRole(null);
                 }}
               />
             </div>
@@ -293,8 +332,9 @@ export const LoginView: React.FC = () => {
                   onChange={(e) => {
                     setPassword(e.target.value);
                     setError(null);
+                    setSuggestedRole(null);
                   }}
-                  style={{ paddingRight: 40 }}
+                  style={{ paddingRight: 42 }}
                 />
                 <button
                   type="button"
@@ -309,7 +349,7 @@ export const LoginView: React.FC = () => {
                     border: 'none',
                     color: 'var(--ps-text-muted)',
                     cursor: 'pointer',
-                    padding: 4,
+                    padding: 6,
                     display: 'flex',
                   }}
                 >
@@ -325,7 +365,7 @@ export const LoginView: React.FC = () => {
             <button
               type="submit"
               className="btn btn-primary"
-              style={{ width: '100%', padding: '12px 18px', marginTop: 4 }}
+              style={{ width: '100%', padding: '13px 18px', marginTop: 4 }}
             >
               <Lock size={15} strokeWidth={1.6} />
               Sign in as {portalRole === 'admin' ? 'Admin' : 'Staff'}

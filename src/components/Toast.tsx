@@ -8,20 +8,7 @@ export const ToastContainer: React.FC = () => {
   if (toasts.length === 0) return null;
 
   return (
-    <div
-      className="no-print"
-      style={{
-        position: 'fixed',
-        right: 20,
-        bottom: 20,
-        zIndex: 200,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 10,
-        maxWidth: 360,
-        width: 'calc(100vw - 40px)',
-      }}
-    >
+    <div className="toast-stack no-print">
       {toasts.map((t) => {
         const icon =
           t.type === 'success' ? (

@@ -155,7 +155,7 @@ export const LeaveView: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+    <>
       <div className="page-header">
         <div>
           <h1 className="page-title">{isAdmin ? 'Leave management' : 'Leave & balances'}</h1>
@@ -165,7 +165,7 @@ export const LeaveView: React.FC = () => {
               : 'Check your available balance, request leave, and track approvals'}
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="page-actions">
           {isAdmin && (
             <div className="tab-strip">
               <button
@@ -199,69 +199,80 @@ export const LeaveView: React.FC = () => {
         </div>
       </div>
 
-      {/* Hairline Leave Balance Strip (No boxed cards) */}
-      <div className="metric-strip cols-3" style={{ borderTop: 'none', marginTop: -22 }}>
-        {[
-          {
-            label: 'Casual leave (CL)',
-            value: currentUser.leaveBalances.casual,
-            max: 12,
-            color: 'var(--ps-accent)',
-          },
-          {
-            label: 'Sick leave (SL)',
-            value: currentUser.leaveBalances.sick,
-            max: 8,
-            color: 'var(--ps-green)',
-          },
-          {
-            label: 'Earned leave (EL)',
-            value: currentUser.leaveBalances.earned,
-            max: 15,
-            color: 'var(--ps-blue)',
-          },
-        ].map((item) => {
-          const pct = Math.min(100, Math.round((item.value / item.max) * 100));
-          return (
-            <div key={item.label} className="metric-cell">
-              <div className="metric-label">
-                <span>{item.label}</span>
-                <span className="tabular-nums" style={{ color: item.color }}>
-                  {item.value} / {item.max}
-                </span>
-              </div>
-              <div className="metric-value tabular-nums">{item.value} days</div>
-              <div
-                style={{
-                  height: 3,
-                  borderRadius: 2,
-                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                  overflow: 'hidden',
-                  marginTop: 4,
-                }}
-              >
+      {/* Distinct Balance Strip Band */}
+      <section className="section-band" aria-label="Leave balances">
+        <div className="metric-strip cols-3">
+          {[
+            {
+              label: 'Casual leave',
+              value: currentUser.leaveBalances.casual,
+              max: 12,
+              color: 'var(--ps-accent)',
+            },
+            {
+              label: 'Sick leave',
+              value: currentUser.leaveBalances.sick,
+              max: 8,
+              color: 'var(--ps-green)',
+            },
+            {
+              label: 'Earned leave',
+              value: currentUser.leaveBalances.earned,
+              max: 15,
+              color: 'var(--ps-blue)',
+            },
+          ].map((item) => {
+            const pct = Math.min(100, Math.round((item.value / item.max) * 100));
+            return (
+              <div key={item.label} className="metric-cell">
+                <div className="metric-label">
+                  <span>{item.label}</span>
+                  <span className="tabular-nums" style={{ color: item.color }}>
+                    {item.value} / {item.max}
+                  </span>
+                </div>
+                <div className="metric-value tabular-nums">{item.value} days</div>
                 <div
                   style={{
-                    width: `${pct}%`,
-                    height: '100%',
-                    backgroundColor: item.color,
+                    height: 3,
+                    borderRadius: 2,
+                    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                    overflow: 'hidden',
+                    marginTop: 4,
                   }}
-                />
+                >
+                  <div
+                    style={{
+                      width: `${pct}%`,
+                      height: '100%',
+                      backgroundColor: item.color,
+                    }}
+                  />
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      </section>
 
       {activeSubTab === 'requests' ? (
-        <>
+        <section className="section-block" style={{ gap: 16 }}>
+          <div className="section-head">
+            <h2 className="section-title">
+              <span className="section-dot" />
+              Leave requests
+            </h2>
+            <span className="tabular-nums" style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
+              {filteredRequests.length} request{filteredRequests.length === 1 ? '' : 's'}
+            </span>
+          </div>
+
           <div className="filter-row">
             {isAdmin && (
               <select
-                className="select"
+                className="select filter-control"
                 value={employeeFilter}
                 onChange={(e) => setEmployeeFilter(e.target.value)}
-                style={{ width: 'auto', minWidth: 180 }}
                 aria-label="Filter by employee"
               >
                 <option value="ALL">All employees</option>
@@ -274,10 +285,9 @@ export const LeaveView: React.FC = () => {
             )}
 
             <select
-              className="select"
+              className="select filter-control"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'ALL' | LeaveStatus)}
-              style={{ width: 'auto', minWidth: 150 }}
               aria-label="Filter by status"
             >
               <option value="ALL">All statuses</option>
@@ -286,7 +296,7 @@ export const LeaveView: React.FC = () => {
               <option value="Rejected">Rejected</option>
             </select>
 
-            <div style={{ position: 'relative', flex: '1 1 200px', maxWidth: 280 }}>
+            <div className="filter-search">
               <Search
                 size={15}
                 strokeWidth={1.6}
@@ -308,7 +318,8 @@ export const LeaveView: React.FC = () => {
             </div>
           </div>
 
-          <div className="table-wrap">
+          {/* Desktop Table */}
+          <div className="table-wrap desktop-table-only">
             <table className="ps-table">
               <thead>
                 <tr>
@@ -441,67 +452,208 @@ export const LeaveView: React.FC = () => {
               </tbody>
             </table>
           </div>
-        </>
-      ) : (
-        /* Admin Leave Balances Table */
-        <div className="table-wrap">
-          <table className="ps-table">
-            <thead>
-              <tr>
-                <th>Employee</th>
-                <th>Department</th>
-                <th>Casual leave</th>
-                <th>Sick leave</th>
-                <th>Earned leave</th>
-                <th>Total remaining</th>
-                <th style={{ textAlign: 'right' }}>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {staff.map((member) => {
-                const total =
-                  member.leaveBalances.casual +
-                  member.leaveBalances.sick +
-                  member.leaveBalances.earned;
+
+          {/* Mobile Stacked Leave List */}
+          <div className="mobile-row-list">
+            {filteredRequests.length === 0 ? (
+              <div style={{ padding: '28px 0', textAlign: 'center', color: 'var(--ps-text-muted)' }}>
+                No leave requests match these filters
+              </div>
+            ) : (
+              filteredRequests.map((req) => {
+                const emp = staffMap.get(req.staffId);
                 return (
-                  <tr key={member.id}>
-                    <td>
+                  <div key={req.id} className="mobile-row-item">
+                    <div className="mobile-row-top">
+                      <div>
+                        <div style={{ fontWeight: 600, color: '#fff' }}>
+                          {isAdmin ? emp?.name ?? req.staffId : req.type}
+                        </div>
+                        <div className="tabular-nums" style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                          {isAdmin ? `${req.type} · ${req.id}` : req.id}
+                        </div>
+                      </div>
+                      <StatusBadge status={req.status} />
+                    </div>
+
+                    <div className="mobile-row-meta">
+                      <div>
+                        <div style={{ color: 'var(--ps-text-dim)', fontSize: 11.5 }}>Dates</div>
+                        <div className="tabular-nums" style={{ color: '#fff' }}>
+                          {formatDate(req.startDate)}
+                          {req.endDate !== req.startDate ? ` – ${formatDate(req.endDate)}` : ''}
+                        </div>
+                      </div>
+                      <div>
+                        <div style={{ color: 'var(--ps-text-dim)', fontSize: 11.5 }}>Duration</div>
+                        <div className="tabular-nums" style={{ color: 'var(--ps-accent)', fontWeight: 600 }}>
+                          {req.days} day{req.days === 1 ? '' : 's'}
+                          {req.halfDay ? ' (Half)' : ''}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
+                      {req.reason}
+                    </div>
+                    {req.adminNote && (
+                      <div style={{ fontSize: 12, color: 'var(--ps-text-dim)' }}>
+                        Admin: {req.adminNote}
+                      </div>
+                    )}
+
+                    {(isAdmin || req.status === 'Pending') && (
+                      <div className="mobile-row-actions">
+                        {isAdmin && req.status === 'Pending' && (
+                          <>
+                            <button
+                              className="btn btn-primary btn-sm"
+                              onClick={() => reviewLeaveRequest(req.id, 'Approved', 'Approved')}
+                            >
+                              <Check size={13} strokeWidth={1.8} />
+                              Approve
+                            </button>
+                            <button
+                              className="btn btn-danger btn-sm"
+                              onClick={() => reviewLeaveRequest(req.id, 'Rejected', 'Declined')}
+                            >
+                              <X size={13} strokeWidth={1.8} />
+                              Decline
+                            </button>
+                          </>
+                        )}
+                        {isAdmin && (
+                          <button
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => openEditRequest(req)}
+                          >
+                            <Edit2 size={13} strokeWidth={1.6} />
+                            Edit
+                          </button>
+                        )}
+                        <button
+                          className="btn btn-ghost btn-sm"
+                          style={{ color: 'var(--ps-red)' }}
+                          onClick={() => setCancelTarget(req)}
+                        >
+                          <Trash2 size={13} strokeWidth={1.6} />
+                          {isAdmin ? 'Delete' : 'Withdraw'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </section>
+      ) : (
+        /* Admin Leave Balances */
+        <section className="section-block" style={{ gap: 16 }}>
+          <div className="section-head">
+            <h2 className="section-title">
+              <span className="section-dot" />
+              Team leave balances
+            </h2>
+          </div>
+
+          <div className="table-wrap desktop-table-only">
+            <table className="ps-table">
+              <thead>
+                <tr>
+                  <th>Employee</th>
+                  <th>Department</th>
+                  <th>Casual leave</th>
+                  <th>Sick leave</th>
+                  <th>Earned leave</th>
+                  <th>Total remaining</th>
+                  <th style={{ textAlign: 'right' }}>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {staff.map((member) => {
+                  const total =
+                    member.leaveBalances.casual +
+                    member.leaveBalances.sick +
+                    member.leaveBalances.earned;
+                  return (
+                    <tr key={member.id}>
+                      <td>
+                        <div style={{ fontWeight: 600, color: '#fff' }}>{member.name}</div>
+                        <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                          {member.id} · {member.designation}
+                        </div>
+                      </td>
+                      <td>{member.department}</td>
+                      <td className="font-accent tabular-nums" style={{ fontWeight: 600 }}>
+                        {member.leaveBalances.casual} days
+                      </td>
+                      <td className="font-accent tabular-nums" style={{ fontWeight: 600 }}>
+                        {member.leaveBalances.sick} days
+                      </td>
+                      <td className="font-accent tabular-nums" style={{ fontWeight: 600 }}>
+                        {member.leaveBalances.earned} days
+                      </td>
+                      <td
+                        className="font-accent tabular-nums"
+                        style={{ fontWeight: 600, color: 'var(--ps-accent)' }}
+                      >
+                        {total} days
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => openBalanceModal(member)}
+                        >
+                          <Edit2 size={13} strokeWidth={1.6} />
+                          Adjust
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Stacked Balances List */}
+          <div className="mobile-row-list">
+            {staff.map((member) => {
+              const total =
+                member.leaveBalances.casual +
+                member.leaveBalances.sick +
+                member.leaveBalances.earned;
+              return (
+                <div key={member.id} className="mobile-row-item">
+                  <div className="mobile-row-top">
+                    <div>
                       <div style={{ fontWeight: 600, color: '#fff' }}>{member.name}</div>
                       <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
-                        {member.id} · {member.designation}
+                        {member.department}
                       </div>
-                    </td>
-                    <td>{member.department}</td>
-                    <td className="font-accent tabular-nums" style={{ fontWeight: 600 }}>
-                      {member.leaveBalances.casual} days
-                    </td>
-                    <td className="font-accent tabular-nums" style={{ fontWeight: 600 }}>
-                      {member.leaveBalances.sick} days
-                    </td>
-                    <td className="font-accent tabular-nums" style={{ fontWeight: 600 }}>
-                      {member.leaveBalances.earned} days
-                    </td>
-                    <td
-                      className="font-accent tabular-nums"
-                      style={{ fontWeight: 600, color: 'var(--ps-accent)' }}
-                    >
+                    </div>
+                    <strong className="font-accent tabular-nums" style={{ color: 'var(--ps-accent)' }}>
                       {total} days
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <button
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => openBalanceModal(member)}
-                      >
-                        <Edit2 size={13} strokeWidth={1.6} />
-                        Adjust
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                    </strong>
+                  </div>
+                  <div className="tabular-nums" style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
+                    CL {member.leaveBalances.casual} · SL {member.leaveBalances.sick} · EL{' '}
+                    {member.leaveBalances.earned}
+                  </div>
+                  <div className="mobile-row-actions">
+                    <button
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => openBalanceModal(member)}
+                    >
+                      <Edit2 size={13} strokeWidth={1.6} />
+                      Adjust balances
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {/* Apply for Leave Modal */}
@@ -840,6 +992,6 @@ export const LeaveView: React.FC = () => {
         }}
         onCancel={() => setCancelTarget(null)}
       />
-    </div>
+    </>
   );
 };

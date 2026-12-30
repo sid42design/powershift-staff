@@ -28,7 +28,6 @@ export const StaffView: React.FC = () => {
   const [editing, setEditing] = useState<StaffMember | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<StaffMember | null>(null);
 
-  // Form state
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('password123');
@@ -161,7 +160,7 @@ export const StaffView: React.FC = () => {
   const netPreview = Math.max(0, grossPreview - dedPreview);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+    <>
       <div className="page-header">
         <div>
           <h1 className="page-title">Team &amp; compensation</h1>
@@ -169,212 +168,291 @@ export const StaffView: React.FC = () => {
             Manage staff profiles, portal access, and monthly salary structures
           </p>
         </div>
-        <button className="btn btn-primary" onClick={openAdd}>
-          <Plus size={16} strokeWidth={1.6} />
-          Add team member
-        </button>
+        <div className="page-actions">
+          <button className="btn btn-primary" onClick={openAdd}>
+            <Plus size={16} strokeWidth={1.6} />
+            Add team member
+          </button>
+        </div>
       </div>
 
-      {/* Hairline Metric Strip */}
-      <div className="metric-strip cols-3" style={{ borderTop: 'none', marginTop: -22 }}>
-        <div className="metric-cell">
-          <div className="metric-label">Team size</div>
-          <div className="metric-value tabular-nums">{staff.length}</div>
-          <div className="metric-sub">
-            {activeMembers.length} active · {staff.length - activeMembers.length} inactive
+      {/* Distinct Metric Band */}
+      <section className="section-band" aria-label="Team summary">
+        <div className="metric-strip cols-3">
+          <div className="metric-cell">
+            <div className="metric-label">Team size</div>
+            <div className="metric-value tabular-nums">{staff.length}</div>
+            <div className="metric-sub">
+              {activeMembers.length} active · {staff.length - activeMembers.length} inactive
+            </div>
+          </div>
+          <div className="metric-cell">
+            <div className="metric-label">Monthly fixed gross</div>
+            <div className="metric-value tabular-nums">{formatINR(totalMonthlyCTC)}</div>
+            <div className="metric-sub">Across active staff</div>
+          </div>
+          <div className="metric-cell">
+            <div className="metric-label">Departments</div>
+            <div className="metric-value tabular-nums">{departments.length}</div>
+            <div className="metric-sub">Active functional teams</div>
           </div>
         </div>
-        <div className="metric-cell">
-          <div className="metric-label">Monthly fixed gross</div>
-          <div className="metric-value tabular-nums">{formatINR(totalMonthlyCTC)}</div>
-          <div className="metric-sub">Across active staff</div>
-        </div>
-        <div className="metric-cell">
-          <div className="metric-label">Departments</div>
-          <div className="metric-value tabular-nums">{departments.length}</div>
-          <div className="metric-sub">Active functional teams</div>
-        </div>
-      </div>
+      </section>
 
-      {/* Unboxed Filter Row */}
-      <div className="filter-row">
-        <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: 320 }}>
-          <Search
-            size={15}
-            strokeWidth={1.6}
-            style={{
-              position: 'absolute',
-              left: 11,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              color: 'var(--ps-text-dim)',
-            }}
-          />
-          <input
-            className="input"
-            placeholder="Search by name, ID, role, or email"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{ paddingLeft: 34 }}
-          />
+      <section className="section-block" style={{ gap: 16 }}>
+        <div className="section-head">
+          <h2 className="section-title">
+            <span className="section-dot" />
+            Employee directory
+          </h2>
+          <span className="tabular-nums" style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
+            {filtered.length} member{filtered.length === 1 ? '' : 's'}
+          </span>
         </div>
 
-        <select
-          className="select"
-          value={deptFilter}
-          onChange={(e) => setDeptFilter(e.target.value)}
-          style={{ width: 'auto', minWidth: 170 }}
-          aria-label="Filter by department"
-        >
-          <option value="ALL">All departments</option>
-          {departments.map((d) => (
-            <option key={d} value={d}>
-              {d}
-            </option>
-          ))}
-        </select>
+        {/* Filter Row */}
+        <div className="filter-row">
+          <div className="filter-search" style={{ maxWidth: 320 }}>
+            <Search
+              size={15}
+              strokeWidth={1.6}
+              style={{
+                position: 'absolute',
+                left: 11,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                color: 'var(--ps-text-dim)',
+              }}
+            />
+            <input
+              className="input"
+              placeholder="Search by name, ID, role, or email"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              style={{ paddingLeft: 34 }}
+            />
+          </div>
 
-        <select
-          className="select"
-          value={statusFilter}
-          onChange={(e) =>
-            setStatusFilter(e.target.value as 'ALL' | 'Active' | 'Inactive')
-          }
-          style={{ width: 'auto', minWidth: 140 }}
-          aria-label="Filter by status"
-        >
-          <option value="ALL">All statuses</option>
-          <option value="Active">Active</option>
-          <option value="Inactive">Inactive</option>
-        </select>
-      </div>
+          <select
+            className="select filter-control"
+            value={deptFilter}
+            onChange={(e) => setDeptFilter(e.target.value)}
+            aria-label="Filter by department"
+          >
+            <option value="ALL">All departments</option>
+            {departments.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
 
-      {/* Open Staff Table */}
-      <div className="table-wrap">
-        <table className="ps-table">
-          <thead>
-            <tr>
-              <th>Employee</th>
-              <th>Role &amp; department</th>
-              <th>Location</th>
-              <th>Gross pay</th>
-              <th>Monthly net</th>
-              <th>Status</th>
-              <th style={{ textAlign: 'right' }}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((m) => {
-              const gross =
-                m.salary.baseSalary + m.salary.hra + m.salary.allowances;
-              const ded =
-                m.salary.pfDeduction +
-                m.salary.tdsDeduction +
-                m.salary.professionalTax +
-                m.salary.customDeductionAmount;
-              const net = Math.max(0, gross - ded);
-              return (
-                <tr key={m.id}>
-                  <td>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <div
-                        className="font-accent"
-                        style={{
-                          width: 32,
-                          height: 32,
-                          borderRadius: 6,
-                          backgroundColor:
-                            m.role === 'admin' ? 'var(--ps-accent)' : '#1d1d1d',
-                          color: m.role === 'admin' ? '#000' : '#fff',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontWeight: 600,
-                          fontSize: 12,
-                          flexShrink: 0,
-                        }}
-                      >
-                        {getInitials(m.name)}
-                      </div>
-                      <div>
-                        <div style={{ fontWeight: 600, color: '#fff' }}>
-                          {m.name}{' '}
-                          <span
-                            className="tabular-nums"
-                            style={{ fontSize: 12, color: 'var(--ps-text-muted)', fontWeight: 400 }}
-                          >
-                            {m.id}
-                          </span>
+          <select
+            className="select filter-control"
+            value={statusFilter}
+            onChange={(e) =>
+              setStatusFilter(e.target.value as 'ALL' | 'Active' | 'Inactive')
+            }
+            aria-label="Filter by status"
+          >
+            <option value="ALL">All statuses</option>
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+        </div>
+
+        {/* Desktop Staff Table */}
+        <div className="table-wrap desktop-table-only">
+          <table className="ps-table">
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Role &amp; department</th>
+                <th>Location</th>
+                <th>Gross pay</th>
+                <th>Monthly net</th>
+                <th>Status</th>
+                <th style={{ textAlign: 'right' }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((m) => {
+                const gross =
+                  m.salary.baseSalary + m.salary.hra + m.salary.allowances;
+                const ded =
+                  m.salary.pfDeduction +
+                  m.salary.tdsDeduction +
+                  m.salary.professionalTax +
+                  m.salary.customDeductionAmount;
+                const net = Math.max(0, gross - ded);
+                return (
+                  <tr key={m.id}>
+                    <td>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <div
+                          className="font-accent"
+                          style={{
+                            width: 32,
+                            height: 32,
+                            borderRadius: 6,
+                            backgroundColor:
+                              m.role === 'admin' ? 'var(--ps-accent)' : '#1d1d1f',
+                            color: m.role === 'admin' ? '#000' : '#fff',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontWeight: 600,
+                            fontSize: 12,
+                            flexShrink: 0,
+                          }}
+                        >
+                          {getInitials(m.name)}
                         </div>
-                        <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
-                          {m.email}
+                        <div>
+                          <div style={{ fontWeight: 600, color: '#fff' }}>
+                            {m.name}{' '}
+                            <span
+                              className="tabular-nums"
+                              style={{ fontSize: 12, color: 'var(--ps-text-muted)', fontWeight: 400 }}
+                            >
+                              {m.id}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                            {m.email}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </td>
-                  <td>
-                    <div style={{ fontWeight: 500, color: '#fff' }}>
-                      {m.designation}
+                    </td>
+                    <td>
+                      <div style={{ fontWeight: 500, color: '#fff' }}>
+                        {m.designation}
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                        {m.department} ·{' '}
+                        <span
+                          style={{
+                            color:
+                              m.role === 'admin'
+                                ? 'var(--ps-accent)'
+                                : 'var(--ps-text-muted)',
+                            fontWeight: 600,
+                          }}
+                        >
+                          {m.role === 'admin' ? 'Admin' : 'Staff'}
+                        </span>
+                      </div>
+                    </td>
+                    <td>
+                      <div>{m.location}</div>
+                      <div className="tabular-nums" style={{ fontSize: 12, color: 'var(--ps-text-dim)' }}>
+                        Joined {formatDate(m.joinDate)}
+                      </div>
+                    </td>
+                    <td className="font-accent tabular-nums" style={{ fontWeight: 500 }}>
+                      {formatINR(gross)}
+                    </td>
+                    <td
+                      className="font-accent tabular-nums"
+                      style={{ fontWeight: 600, color: 'var(--ps-accent)' }}
+                    >
+                      {formatINR(net)}
+                    </td>
+                    <td>
+                      <StatusBadge status={m.status} />
+                    </td>
+                    <td style={{ textAlign: 'right' }}>
+                      <div style={{ display: 'inline-flex', gap: 4 }}>
+                        <button
+                          className="btn-icon"
+                          onClick={() => openEdit(m)}
+                          title="Edit profile and salary"
+                          aria-label="Edit profile and salary"
+                        >
+                          <Edit2 size={14} strokeWidth={1.6} />
+                        </button>
+                        <button
+                          className="btn-icon danger"
+                          onClick={() => setDeleteTarget(m)}
+                          title="Remove profile"
+                          aria-label="Remove profile"
+                        >
+                          <Trash2 size={14} strokeWidth={1.6} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Mobile Stacked Staff List */}
+        <div className="mobile-row-list">
+          {filtered.map((m) => {
+            const gross =
+              m.salary.baseSalary + m.salary.hra + m.salary.allowances;
+            const ded =
+              m.salary.pfDeduction +
+              m.salary.tdsDeduction +
+              m.salary.professionalTax +
+              m.salary.customDeductionAmount;
+            const net = Math.max(0, gross - ded);
+            return (
+              <div key={m.id} className="mobile-row-item">
+                <div className="mobile-row-top">
+                  <div>
+                    <div style={{ fontWeight: 600, color: '#fff' }}>
+                      {m.name} <span style={{ color: 'var(--ps-text-muted)', fontWeight: 400 }}>{m.id}</span>
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
-                      {m.department} ·{' '}
-                      <span
-                        style={{
-                          color:
-                            m.role === 'admin'
-                              ? 'var(--ps-accent)'
-                              : 'var(--ps-text-muted)',
-                          fontWeight: 600,
-                        }}
-                      >
-                        {m.role === 'admin' ? 'Admin' : 'Staff'}
-                      </span>
+                      {m.designation} · {m.department}
                     </div>
-                  </td>
-                  <td>
-                    <div>{m.location}</div>
-                    <div className="tabular-nums" style={{ fontSize: 12, color: 'var(--ps-text-dim)' }}>
-                      Joined {formatDate(m.joinDate)}
+                  </div>
+                  <StatusBadge status={m.status} />
+                </div>
+
+                <div className="mobile-row-meta">
+                  <div>
+                    <div style={{ color: 'var(--ps-text-dim)', fontSize: 11.5 }}>Gross pay</div>
+                    <div className="font-accent tabular-nums" style={{ color: '#fff' }}>
+                      {formatINR(gross)}
                     </div>
-                  </td>
-                  <td className="font-accent tabular-nums" style={{ fontWeight: 500 }}>
-                    {formatINR(gross)}
-                  </td>
-                  <td
-                    className="font-accent tabular-nums"
-                    style={{ fontWeight: 600, color: 'var(--ps-accent)' }}
+                  </div>
+                  <div>
+                    <div style={{ color: 'var(--ps-text-dim)', fontSize: 11.5 }}>Monthly net</div>
+                    <div className="font-accent tabular-nums" style={{ color: 'var(--ps-accent)', fontWeight: 600 }}>
+                      {formatINR(net)}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
+                  {m.email} · {m.location}
+                </div>
+
+                <div className="mobile-row-actions">
+                  <button
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => openEdit(m)}
                   >
-                    {formatINR(net)}
-                  </td>
-                  <td>
-                    <StatusBadge status={m.status} />
-                  </td>
-                  <td style={{ textAlign: 'right' }}>
-                    <div style={{ display: 'inline-flex', gap: 4 }}>
-                      <button
-                        className="btn-icon"
-                        onClick={() => openEdit(m)}
-                        title="Edit profile and salary"
-                        aria-label="Edit profile and salary"
-                      >
-                        <Edit2 size={14} strokeWidth={1.6} />
-                      </button>
-                      <button
-                        className="btn-icon danger"
-                        onClick={() => setDeleteTarget(m)}
-                        title="Remove profile"
-                        aria-label="Remove profile"
-                      >
-                        <Trash2 size={14} strokeWidth={1.6} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                    <Edit2 size={13} strokeWidth={1.6} />
+                    Edit profile
+                  </button>
+                  <button
+                    className="btn btn-danger btn-sm"
+                    onClick={() => setDeleteTarget(m)}
+                  >
+                    <Trash2 size={13} strokeWidth={1.6} />
+                    Remove
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Add/Edit Staff & Salary Modal */}
       {modalOpen && (
@@ -737,6 +815,6 @@ export const StaffView: React.FC = () => {
         }}
         onCancel={() => setDeleteTarget(null)}
       />
-    </div>
+    </>
   );
 };
