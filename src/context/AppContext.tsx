@@ -23,7 +23,7 @@ import {
   calcRecordWorkedMinutes,
   calculateLeaveDays,
   formatMinutesDuration,
-  formatTime12,
+  formatTime24,
   getCurrentTime24,
   getRecordSessions,
   getTodayISO,
@@ -212,7 +212,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   ): { ok: boolean; error?: string; suggestedRole?: Role } => {
     const cleanId = identifier.trim().toLowerCase();
     if (!cleanId || !password.trim()) {
-      return { ok: false, error: 'Enter your email or employee ID and your password to sign in.' };
+      return { ok: false, error: 'Enter your work email or ID and password' };
     }
     const found = state.staff.find(
       (s) =>
@@ -221,19 +221,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!found) {
       return {
         ok: false,
-        error: 'No account matches that email or employee ID. Check your entry or select a demo account.',
+        error: 'No account matches that email or ID',
       };
     }
     if (found.password !== password) {
       return {
         ok: false,
-        error: 'That password is incorrect. Try again or select a demo account.',
+        error: 'Incorrect password',
       };
     }
     if (found.status !== 'Active') {
       return {
         ok: false,
-        error: 'This profile is inactive. Ask an Admin to reactivate your account.',
+        error: 'Account inactive. Ask an admin to reactivate your profile',
       };
     }
     if (portalRole && found.role !== portalRole) {
@@ -242,8 +242,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         suggestedRole: found.role,
         error:
           portalRole === 'admin'
-            ? `${found.name} belongs to the Staff portal.`
-            : `${found.name} belongs to the Admin portal.`,
+            ? `${found.name} uses the Staff portal`
+            : `${found.name} uses the Admin portal`,
       };
     }
 
@@ -256,14 +256,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     notify(
       'success',
       `Signed in as ${found.name}`,
-      `${found.designation} · ${found.role === 'admin' ? 'Admin' : 'Staff'} portal`
+      `${found.role === 'admin' ? 'Admin' : 'Staff'} portal`
     );
     return { ok: true };
   };
 
   const logout = () => {
     setSession(null);
-    notify('info', 'Signed out', 'Session closed');
+    notify('info', 'Signed out');
   };
 
   const clockIn = (staffId: string) => {
@@ -280,7 +280,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       notify(
         'info',
         'Already clocked in',
-        `Active session started at ${formatTime12(openSession.checkIn)}`
+        `Shift started at ${formatTime24(openSession.checkIn)}`
       );
       return;
     }
@@ -310,7 +310,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         : isHoliday
         ? `Holiday shift (${isHoliday.name})`
         : isFirstLate
-        ? 'Clocked in after 09:45 AM grace window'
+        ? 'Clocked in after 09:45 grace window'
         : undefined,
       overriddenByAdmin: existing?.overriddenByAdmin,
     };
@@ -325,13 +325,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const sessionNum = nextSessions.length;
     notify(
       'success',
+      `Clocked in at ${formatTime24(nowTime)}`,
       sessionNum > 1
-        ? `Clocked in (Session ${sessionNum}) at ${formatTime12(nowTime)}`
-        : `Clocked in at ${formatTime12(nowTime)}`,
-      sessionNum > 1
-        ? 'New shift session started'
+        ? `Shift session ${sessionNum} active`
         : status === 'Late'
-        ? 'Marked Late (after 09:45 AM)'
+        ? 'Marked Late (after 09:45)'
         : 'Shift started'
     );
   };
@@ -346,7 +344,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const openIdx = existingSessions.findIndex((s) => Boolean(s.checkIn) && !s.checkOut);
 
     if (!existing || openIdx === -1) {
-      notify('error', 'Clock in first', 'Record a clock-in before clocking out.');
+      notify('error', 'Clock in first', 'Record a clock-in before clocking out');
       return;
     }
 
@@ -390,8 +388,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const durLabel = formatMinutesDuration(totalMins);
     notify(
       'success',
-      `Clocked out at ${formatTime12(nowTime)}`,
-      `Session ${nextSessions.length} closed${durLabel !== '—' ? ` · Total ${durLabel}` : ''}`
+      `Clocked out at ${formatTime24(nowTime)}`,
+      durLabel !== '—' ? `Total worked today: ${durLabel}` : 'Shift closed'
     );
   };
 
@@ -476,7 +474,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     notify(
       'success',
       'Attendance marked',
-      `Updated ${staffIds.length} staff records for ${date}`
+      `${staffIds.length} records updated for ${date}`
     );
   };
 
@@ -485,7 +483,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...prev,
       attendance: prev.attendance.filter((a) => a.id !== id),
     }));
-    notify('info', 'Attendance record removed');
+    notify('info', 'Attendance entry deleted');
   };
 
   const applyLeave = (input: {
@@ -497,13 +495,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     reason: string;
   }): { ok: boolean; error?: string } => {
     if (!input.startDate || !input.endDate) {
-      return { ok: false, error: 'Please choose both start and end dates.' };
+      return { ok: false, error: 'Select both start and end dates' };
     }
     if (input.endDate < input.startDate) {
-      return { ok: false, error: 'End date cannot be earlier than start date.' };
+      return { ok: false, error: 'End date cannot precede start date' };
     }
     if (!input.reason.trim()) {
-      return { ok: false, error: 'Please provide a brief reason for your leave.' };
+      return { ok: false, error: 'Enter a brief reason' };
     }
 
     const { days } = calculateLeaveDays(
@@ -515,7 +513,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (days <= 0) {
       return {
         ok: false,
-        error: 'Selected dates only fall on weekends or company holidays.',
+        error: 'Selected dates fall only on weekends or holidays',
       };
     }
 
@@ -525,19 +523,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (input.type === 'Casual Leave' && days > bal.casual) {
         return {
           ok: false,
-          error: `Insufficient Casual Leave balance (${bal.casual} days available).`,
+          error: `Only ${bal.casual} Casual Leave days available`,
         };
       }
       if (input.type === 'Sick Leave' && days > bal.sick) {
         return {
           ok: false,
-          error: `Insufficient Sick Leave balance (${bal.sick} days available).`,
+          error: `Only ${bal.sick} Sick Leave days available`,
         };
       }
       if (input.type === 'Earned Leave' && days > bal.earned) {
         return {
           ok: false,
-          error: `Insufficient Earned Leave balance (${bal.earned} days available).`,
+          error: `Only ${bal.earned} Earned Leave days available`,
         };
       }
     }
@@ -563,7 +561,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     notify(
       'success',
       'Leave request submitted',
-      `${days} day(s) of ${input.type} awaiting admin approval.`
+      `${days} day(s) of ${input.type}`
     );
     return { ok: true };
   };
@@ -666,7 +664,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     notify(
       status === 'Approved' ? 'success' : 'info',
       `Leave ${status.toLowerCase()}`,
-      `Request ${id} updated.`
+      `Request ${id}`
     );
   };
 
@@ -707,7 +705,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ),
       };
     });
-    notify('success', 'Leave record updated', `Request ${updated.id} saved.`);
+    notify('success', 'Leave request updated', `Saved ${updated.id}`);
   };
 
   const updateStaffLeaveBalances = (staffId: string, balances: LeaveBalance) => {
@@ -781,7 +779,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         attendance: nextAttendance,
       };
     });
-    notify('success', 'Holiday saved', `${input.name} synced with attendance & leave.`);
+    notify('success', 'Holiday saved', `${input.name} synced with attendance`);
   };
 
   const deleteHoliday = (id: string) => {
@@ -800,7 +798,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         : prev.attendance;
       return { ...prev, holidays: nextHolidays, attendance: nextAttendance };
     });
-    notify('info', 'Holiday deleted', 'Attendance & leave calendar updated.');
+    notify('info', 'Holiday deleted');
   };
 
   const saveStaffMember = (input: Omit<StaffMember, 'id'> & { id?: string }) => {
@@ -822,12 +820,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         : [...prev.staff, member];
       return { ...prev, staff: nextStaff };
     });
-    notify('success', 'Staff profile saved', `${input.name} updated.`);
+    notify('success', 'Profile saved', input.name);
   };
 
   const deleteStaffMember = (id: string) => {
     if (session?.staffId === id) {
-      notify('error', 'Cannot delete active session', 'You cannot remove your own active admin profile.');
+      notify('error', 'Cannot delete active session', 'You cannot remove your own active admin profile');
       return;
     }
     setState((prev) => ({
@@ -837,7 +835,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       leaveRequests: prev.leaveRequests.filter((l) => l.staffId !== id),
       payroll: prev.payroll.filter((p) => p.staffId !== id),
     }));
-    notify('info', 'Employee removed', `Profile ${id} and associated logs deleted.`);
+    notify('info', 'Profile removed', id);
   };
 
   const syncPayrollMonth = (month: string) => {
@@ -862,7 +860,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
       return { ...prev, payroll: [...otherMonths, ...regenerated] };
     });
-    notify('success', 'Payroll recalculated', `Synced ${month} from attendance & salary structures.`);
+    notify('success', 'Payroll recalculated', `Synced ${month}`);
   };
 
   const updatePayrollEntry = (
@@ -920,7 +918,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : p
       ),
     }));
-    notify('success', 'Payroll marked Paid', `All ${month} payslips finalized and marked Paid.`);
+    notify('success', 'Payroll marked Paid', `Finalized ${month} payslips`);
   };
 
   const resetDemoData = () => {
@@ -933,7 +931,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       payroll: buildSeedPayroll(),
     };
     setState(fresh);
-    notify('info', 'Demo data restored', 'Sample team, attendance, leave & payroll reset.');
+    notify('info', 'Sample data restored');
   };
 
   return (

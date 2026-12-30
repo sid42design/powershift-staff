@@ -11,157 +11,174 @@ function pdfINR(amount: number): string {
 
 export function downloadPayslipPDF(entry: PayrollEntry, staff: StaffMember): void {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-  const pageWidth = doc.internal.pageSize.getWidth(); // 595.28
-  const margin = 42;
-  const contentWidth = pageWidth - margin * 2;
-  let y = 40;
+  const pageWidth = doc.internal.pageSize.getWidth(); // 595.28pt
+  const pageHeight = doc.internal.pageSize.getHeight(); // 841.89pt
+  const margin = 44;
+  const contentWidth = pageWidth - margin * 2; // 507.28pt
+  let y = 44;
 
-  // Top Brand Banner (Dark Powershift header)
-  doc.setFillColor(18, 18, 18);
-  doc.roundedRect(margin, y, contentWidth, 72, 6, 6, 'F');
+  // Clean White A4 Editorial Canvas (no black filled backgrounds)
+  doc.setFillColor(255, 255, 255);
+  doc.rect(0, 0, pageWidth, pageHeight, 'F');
 
-  // Lime accent bar along top edge of banner
-  doc.setFillColor(188, 225, 58);
-  doc.rect(margin, y, contentWidth, 4, 'F');
+  // Subtle top structural rule
+  doc.setFillColor(24, 24, 27);
+  doc.rect(margin, y, contentWidth, 2, 'F');
+  y += 22;
 
-  // PS Monogram Box
-  doc.setFillColor(188, 225, 58);
-  doc.roundedRect(margin + 18, y + 18, 36, 36, 4, 4, 'F');
-  doc.setTextColor(0, 0, 0);
+  // Minimalist Geometric PS Monogram (light outline & accent bar, no black block)
+  doc.setDrawColor(24, 24, 27);
+  doc.setLineWidth(1.2);
+  doc.roundedRect(margin, y - 4, 30, 30, 3, 3, 'S');
+  doc.setTextColor(17, 17, 20);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.text('PS', margin + 15, y + 15, { align: 'center' });
+
+  // Company Header Left
+  doc.setTextColor(17, 17, 20);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
-  doc.text('PS', margin + 36, y + 41, { align: 'center' });
+  doc.text('Powershift Private Limited', margin + 42, y + 8);
 
-  // Company Title
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(16);
-  doc.text('POWERSHIFT', margin + 66, y + 34);
-
-  doc.setTextColor(175, 175, 175);
+  doc.setTextColor(82, 82, 91);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
-  doc.text('Powershift Private Limited', margin + 66, y + 47);
-  doc.setFontSize(7.5);
-  doc.text('No 301, 3rd floor, Prestige eva mall, Brigade Road, Bengaluru, Karnataka, India - 560025', margin + 66, y + 58);
-  doc.text('care@powershift.in  •  powershift.in', margin + 66, y + 68);
+  doc.text(
+    'No 301, 3rd floor, Prestige eva mall, Brigade Road, Bengaluru, Karnataka, India - 560025',
+    margin + 42,
+    y + 22
+  );
+  doc.setTextColor(113, 113, 122);
+  doc.text('care@powershift.in  |  powershift.in', margin + 42, y + 34);
 
-  // Payslip Title Right
-  doc.setTextColor(188, 225, 58);
+  // Document Title & Pay Period Right
+  doc.setTextColor(82, 82, 91);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.text('SALARY PAYSLIP', pageWidth - margin - 18, y + 31, { align: 'right' });
-
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(13);
-  doc.text(formatMonthLabel(entry.month).toUpperCase(), pageWidth - margin - 18, y + 48, {
-    align: 'right',
-  });
-  doc.setTextColor(175, 175, 175);
-  doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
-  doc.text(`Status: ${entry.paymentStatus}`, pageWidth - margin - 18, y + 61, {
+  doc.text('SALARY PAYSLIP', pageWidth - margin, y + 4, { align: 'right' });
+
+  doc.setTextColor(17, 17, 20);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(15);
+  doc.text(formatMonthLabel(entry.month), pageWidth - margin, y + 21, {
     align: 'right',
   });
 
-  y += 92;
+  doc.setTextColor(113, 113, 122);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.text(`${entry.id}  |  ${entry.paymentStatus}`, pageWidth - margin, y + 34, {
+    align: 'right',
+  });
 
-  // Employee Details Box
-  doc.setDrawColor(218, 220, 224);
-  doc.setFillColor(248, 249, 250);
-  doc.roundedRect(margin, y, contentWidth, 94, 4, 4, 'FD');
+  y += 50;
+  doc.setDrawColor(24, 24, 27);
+  doc.setLineWidth(0.8);
+  doc.line(margin, y, pageWidth - margin, y);
+  y += 22;
 
-  doc.setTextColor(17, 17, 17);
+  // Section 1: Employee & Payment Details (Clean white hairline grid)
+  doc.setTextColor(17, 17, 20);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
-  doc.text('EMPLOYEE DETAILS', margin + 14, y + 18);
+  doc.text('Employee details', margin, y);
+  y += 14;
 
-  const leftColX = margin + 14;
-  const leftValX = margin + 106;
-  const rightColX = margin + contentWidth / 2 + 12;
-  const rightValX = margin + contentWidth / 2 + 106;
+  const colGap = 28;
+  const colHalf = (contentWidth - colGap) / 2;
+  const leftLabelX = margin;
+  const leftValX = margin + colHalf;
+  const rightLabelX = margin + colHalf + colGap;
+  const rightValX = pageWidth - margin;
 
-  const empLeft: Array<[string, string]> = [
-    ['Employee Name', staff.name],
-    ['Employee ID', staff.id],
-    ['Designation', staff.designation],
-    ['Department', staff.department],
-  ];
-  const empRight: Array<[string, string]> = [
-    ['Location', staff.location],
-    ['Bank Account', staff.bankAccount],
-    ['PAN / UAN', `${staff.pan} / ${staff.uan}`],
-    ['Pay Date', entry.paidOn ? formatDate(entry.paidOn) : 'Scheduled Cycle'],
+  const metaRows: Array<[string, string, string, string]> = [
+    ['Employee name', staff.name, 'Employee ID', staff.id],
+    ['Designation', staff.designation, 'Department', staff.department],
+    ['Bank account', staff.bankAccount, 'PAN / UAN', `${staff.pan} / ${staff.uan}`],
+    ['Work location', staff.location, 'Pay date', entry.paidOn ? formatDate(entry.paidOn) : 'Scheduled'],
   ];
 
-  let rowY = y + 36;
-  for (let i = 0; i < empLeft.length; i++) {
+  doc.setLineWidth(0.5);
+  metaRows.forEach(([l1, v1, l2, v2], idx) => {
+    const rowY = y + idx * 24;
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
-    doc.setTextColor(100, 105, 112);
-    doc.text(empLeft[i][0], leftColX, rowY);
-    doc.text(empRight[i][0], rightColX, rowY);
+    doc.setTextColor(113, 113, 122);
+    doc.text(l1, leftLabelX, rowY);
+    doc.text(l2, rightLabelX, rowY);
 
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(20, 20, 20);
-    doc.text(empLeft[i][1], leftValX, rowY);
-    doc.text(empRight[i][1], rightValX, rowY);
-    rowY += 15;
-  }
+    doc.setTextColor(17, 17, 20);
+    doc.text(v1, leftValX, rowY, { align: 'right' });
+    doc.text(v2, rightValX, rowY, { align: 'right' });
 
-  y += 110;
-
-  // Attendance Summary Strip
-  doc.setFillColor(242, 244, 247);
-  doc.setDrawColor(218, 220, 224);
-  doc.roundedRect(margin, y, contentWidth, 44, 4, 4, 'FD');
-
-  const attStats = [
-    ['Working Days', String(entry.workingDays)],
-    ['Present / Holiday', String(entry.presentDays)],
-    ['Paid Leave', String(entry.paidLeaveDays)],
-    ['LOP Days', String(entry.lopDays)],
-  ];
-  const colW = contentWidth / 4;
-  attStats.forEach(([label, val], idx) => {
-    const cx = margin + colW * idx + 14;
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
-    doc.setTextColor(100, 105, 112);
-    doc.text(label, cx, y + 16);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11);
-    doc.setTextColor(17, 17, 17);
-    doc.text(val, cx, y + 32);
+    doc.setDrawColor(228, 228, 231);
+    doc.line(leftLabelX, rowY + 8, leftValX, rowY + 8);
+    doc.line(rightLabelX, rowY + 8, rightValX, rowY + 8);
   });
 
-  y += 62;
+  y += metaRows.length * 24 + 16;
 
-  // Earnings & Deductions Two-Column Table
-  const halfW = (contentWidth - 14) / 2;
+  // Section 2: Attendance Figures (Light subtle neutral strip, crisp dark figures)
+  doc.setFillColor(248, 249, 250);
+  doc.setDrawColor(212, 212, 216);
+  doc.setLineWidth(0.6);
+  doc.rect(margin, y, contentWidth, 48, 'FD');
+
+  const attStats: Array<[string, string]> = [
+    ['Working days', String(entry.workingDays)],
+    ['Present & holidays', String(entry.presentDays)],
+    ['Paid leave', String(entry.paidLeaveDays)],
+    ['LOP days', String(entry.lopDays)],
+  ];
+  const statW = contentWidth / 4;
+  attStats.forEach(([label, val], idx) => {
+    const x = margin + statW * idx + 14;
+    if (idx > 0) {
+      doc.setDrawColor(228, 228, 231);
+      doc.line(margin + statW * idx, y + 8, margin + statW * idx, y + 40);
+    }
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(113, 113, 122);
+    doc.text(label, x, y + 17);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.setTextColor(17, 17, 20);
+    doc.text(val, x, y + 35);
+  });
+
+  y += 72;
+
+  // Section 3: Earnings & Deductions Ledger (Clean two-column white table)
   const earnX = margin;
-  const dedX = margin + halfW + 14;
+  const dedX = margin + colHalf + colGap;
+  const rowH = 26;
 
-  // Table Headers
-  doc.setFillColor(24, 24, 24);
-  doc.roundedRect(earnX, y, halfW, 24, 3, 3, 'F');
-  doc.roundedRect(dedX, y, halfW, 24, 3, 3, 'F');
+  // Light tinted editorial column headers (zero black boxes)
+  doc.setFillColor(244, 244, 245);
+  doc.setDrawColor(212, 212, 216);
+  doc.setLineWidth(0.6);
+  doc.rect(earnX, y, colHalf, 26, 'FD');
+  doc.rect(dedX, y, colHalf, 26, 'FD');
 
-  doc.setTextColor(188, 225, 58);
+  doc.setTextColor(17, 17, 20);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
-  doc.text('EARNINGS', earnX + 12, y + 15);
-  doc.text('AMOUNT', earnX + halfW - 12, y + 15, { align: 'right' });
+  doc.text('Earnings', earnX + 10, y + 16);
+  doc.text('Amount', earnX + colHalf - 10, y + 16, { align: 'right' });
 
-  doc.text('DEDUCTIONS', dedX + 12, y + 15);
-  doc.text('AMOUNT', dedX + halfW - 12, y + 15, { align: 'right' });
+  doc.text('Deductions', dedX + 10, y + 16);
+  doc.text('Amount', dedX + colHalf - 10, y + 16, { align: 'right' });
 
   const earningsRows: Array<[string, number]> = [
     ['Basic Salary', entry.baseSalary],
     ['House Rent Allowance (HRA)', entry.hra],
     ['Special & Commute Allowances', entry.allowances],
     ['Overtime Pay', entry.overtimePay],
-    ['Performance / Campaign Bonus', entry.bonus],
+    ['Performance Bonus', entry.bonus],
   ];
 
   const deductionRows: Array<[string, number]> = [
@@ -169,108 +186,127 @@ export function downloadPayslipPDF(entry: PayrollEntry, staff: StaffMember): voi
     ['Income Tax (TDS)', entry.tdsDeduction],
     ['Professional Tax', entry.professionalTax],
     [entry.customDeductionLabel || 'Other Deductions', entry.customDeductionAmount],
-    ['Loss of Pay (LOP)', entry.lopDeduction],
+    [`Loss of Pay (${entry.lopDays}d)`, entry.lopDeduction],
   ];
 
   const maxRows = Math.max(earningsRows.length, deductionRows.length);
-  const tableBodyH = maxRows * 24 + 34;
+  let rowY = y + 46;
 
-  doc.setDrawColor(218, 220, 224);
-  doc.rect(earnX, y + 24, halfW, tableBodyH);
-  doc.rect(dedX, y + 24, halfW, tableBodyH);
-
-  let ty = y + 44;
   for (let i = 0; i < maxRows; i++) {
     if (i < earningsRows.length) {
       const [label, amt] = earningsRows[i];
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9);
-      doc.setTextColor(55, 60, 68);
-      doc.text(label, earnX + 12, ty);
+      doc.setTextColor(63, 63, 70);
+      doc.text(label, earnX + 10, rowY);
+
       doc.setFont('helvetica', 'bold');
-      doc.setTextColor(17, 17, 17);
-      doc.text(pdfINR(amt), earnX + halfW - 12, ty, { align: 'right' });
+      doc.setTextColor(17, 17, 20);
+      doc.text(pdfINR(amt), earnX + colHalf - 10, rowY, { align: 'right' });
     }
+
     if (i < deductionRows.length) {
       const [label, amt] = deductionRows[i];
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9);
-      doc.setTextColor(55, 60, 68);
-      doc.text(label, dedX + 12, ty);
+      doc.setTextColor(63, 63, 70);
+      doc.text(label, dedX + 10, rowY);
+
       doc.setFont('helvetica', 'bold');
-      doc.setTextColor(17, 17, 17);
-      doc.text(pdfINR(amt), dedX + halfW - 12, ty, { align: 'right' });
+      doc.setTextColor(17, 17, 20);
+      doc.text(pdfINR(amt), dedX + colHalf - 10, rowY, { align: 'right' });
     }
-    if (i < maxRows - 1) {
-      doc.setDrawColor(238, 240, 243);
-      doc.line(earnX + 8, ty + 8, earnX + halfW - 8, ty + 8);
-      doc.line(dedX + 8, ty + 8, dedX + halfW - 8, ty + 8);
-    }
-    ty += 24;
+
+    doc.setDrawColor(228, 228, 231);
+    doc.setLineWidth(0.5);
+    doc.line(earnX, rowY + 9, earnX + colHalf, rowY + 9);
+    doc.line(dedX, rowY + 9, dedX + colHalf, rowY + 9);
+    rowY += rowH;
   }
 
-  // Totals row
-  const totalRowY = y + 24 + tableBodyH - 26;
-  doc.setFillColor(246, 247, 249);
-  doc.rect(earnX + 1, totalRowY, halfW - 2, 25, 'F');
-  doc.rect(dedX + 1, totalRowY, halfW - 2, 25, 'F');
+  // Totals Footer Row
+  const totalBoxY = rowY - 6;
+  doc.setFillColor(248, 249, 250);
+  doc.rect(earnX, totalBoxY, colHalf, 28, 'F');
+  doc.rect(dedX, totalBoxY, colHalf, 28, 'F');
+
+  doc.setDrawColor(24, 24, 27);
+  doc.setLineWidth(0.8);
+  doc.line(earnX, totalBoxY, earnX + colHalf, totalBoxY);
+  doc.line(dedX, totalBoxY, dedX + colHalf, totalBoxY);
+
+  doc.setDrawColor(212, 212, 216);
+  doc.setLineWidth(0.5);
+  doc.line(earnX, totalBoxY + 28, earnX + colHalf, totalBoxY + 28);
+  doc.line(dedX, totalBoxY + 28, dedX + colHalf, totalBoxY + 28);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
-  doc.setTextColor(17, 17, 17);
-  doc.text('Gross Earnings', earnX + 12, totalRowY + 16);
-  doc.text(pdfINR(entry.grossEarnings), earnX + halfW - 12, totalRowY + 16, {
+  doc.setTextColor(17, 17, 20);
+  doc.text('Gross earnings', earnX + 10, totalBoxY + 18);
+  doc.text(pdfINR(entry.grossEarnings), earnX + colHalf - 10, totalBoxY + 18, {
     align: 'right',
   });
 
-  doc.text('Total Deductions', dedX + 12, totalRowY + 16);
-  doc.text(pdfINR(entry.totalDeductions), dedX + halfW - 12, totalRowY + 16, {
+  doc.text('Total deductions', dedX + 10, totalBoxY + 18);
+  doc.text(pdfINR(entry.totalDeductions), dedX + colHalf - 10, totalBoxY + 18, {
     align: 'right',
   });
 
-  y += 24 + tableBodyH + 22;
+  y = totalBoxY + 54;
 
-  // Net Pay Highlight Box
-  doc.setFillColor(18, 18, 18);
-  doc.roundedRect(margin, y, contentWidth, 68, 5, 5, 'F');
-  doc.setFillColor(188, 225, 58);
-  doc.rect(margin, y, 6, 68, 'F');
+  // Section 4: Net Payable Salary Summary (Clean neutral light surface, zero black fill)
+  doc.setFillColor(248, 249, 250);
+  doc.setDrawColor(212, 212, 216);
+  doc.setLineWidth(0.8);
+  doc.rect(margin, y, contentWidth, 72, 'FD');
 
-  doc.setTextColor(180, 185, 192);
+  doc.setFillColor(24, 24, 27);
+  doc.rect(margin, y, 3, 72, 'F');
+
+  doc.setTextColor(82, 82, 91);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
-  doc.text('NET PAYABLE SALARY', margin + 20, y + 22);
+  doc.text('NET PAYABLE SALARY', margin + 16, y + 22);
 
-  doc.setTextColor(255, 255, 255);
+  doc.setTextColor(17, 17, 20);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  doc.text(`In words: ${numberToIndianWords(entry.netPay)}`, margin + 20, y + 42);
+  doc.setFontSize(9.5);
+  doc.text(numberToIndianWords(entry.netPay), margin + 16, y + 41);
 
   if (entry.notes) {
-    doc.setTextColor(160, 165, 172);
+    doc.setTextColor(113, 113, 122);
     doc.setFontSize(8);
-    doc.text(`Note: ${entry.notes}`, margin + 20, y + 56);
+    doc.text(`Note: ${entry.notes}`, margin + 16, y + 57);
   }
 
-  doc.setTextColor(188, 225, 58);
+  doc.setTextColor(17, 17, 20);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(20);
-  doc.text(pdfINR(entry.netPay), pageWidth - margin - 18, y + 41, { align: 'right' });
+  doc.text(pdfINR(entry.netPay), pageWidth - margin - 16, y + 42, { align: 'right' });
 
-  y += 96;
+  // Pinned Executive A4 Footer
+  const footerY = pageHeight - 62;
+  doc.setDrawColor(228, 228, 231);
+  doc.setLineWidth(0.6);
+  doc.line(margin, footerY, pageWidth - margin, footerY);
 
-  // Footer
-  doc.setDrawColor(225, 227, 230);
-  doc.line(margin, y, pageWidth - margin, y);
-  doc.setTextColor(120, 125, 132);
+  doc.setTextColor(113, 113, 122);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.text(
-    'This is a computer-generated salary payslip issued by Powershift Operations and does not require a physical signature.',
+    'This is a computer-generated salary payslip issued by Powershift Private Limited and requires no physical signature.',
     margin,
-    y + 18
+    footerY + 16
   );
-  doc.text(`Slip ID: ${entry.id}`, pageWidth - margin, y + 18, { align: 'right' });
+
+  doc.setTextColor(161, 161, 170);
+  doc.text(
+    `Powershift Private Limited · Brigade Road, Bengaluru · ${entry.id}`,
+    margin,
+    footerY + 30
+  );
+  doc.text('Page 1 of 1', pageWidth - margin, footerY + 30, { align: 'right' });
 
   const safeName = staff.name.replace(/[^a-z0-9]+/gi, '_');
   doc.save(`Powershift_Payslip_${staff.id}_${safeName}_${entry.month}.pdf`);

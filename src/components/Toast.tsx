@@ -12,7 +12,7 @@ export const ToastContainer: React.FC = () => {
       {toasts.map((t) => {
         const icon =
           t.type === 'success' ? (
-            <CheckCircle2 size={16} strokeWidth={1.5} color="var(--ps-accent)" />
+            <CheckCircle2 size={16} strokeWidth={1.5} color="var(--ps-green)" />
           ) : t.type === 'error' ? (
             <XCircle size={16} strokeWidth={1.5} color="var(--ps-red)" />
           ) : (
@@ -25,9 +25,7 @@ export const ToastContainer: React.FC = () => {
             style={{
               backgroundColor: 'var(--ps-bg-surface)',
               border: `1px solid ${
-                t.type === 'success'
-                  ? 'var(--ps-accent-border)'
-                  : t.type === 'error'
+                t.type === 'error'
                   ? 'rgba(229, 72, 77, 0.35)'
                   : 'var(--ps-border)'
               }`,

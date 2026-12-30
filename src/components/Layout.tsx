@@ -122,11 +122,11 @@ export const Layout: React.FC<LayoutProps> = ({
             }}
             style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}
           >
-            <PowershiftLogo height={20} variant="dark-ui" accentMark={true} />
+            <PowershiftLogo height={20} variant="dark-ui" accentMark={false} />
             <span
               className="header-portal-role"
               style={{
-                color: isAdmin ? 'var(--ps-accent)' : 'var(--ps-text-muted)',
+                color: 'var(--ps-text-muted)',
                 fontSize: 12,
                 fontWeight: 500,
                 paddingLeft: 12,
@@ -146,9 +146,9 @@ export const Layout: React.FC<LayoutProps> = ({
                 width: 32,
                 height: 32,
                 borderRadius: 6,
-                backgroundColor: isAdmin ? 'var(--ps-accent-tint)' : 'var(--ps-bg-elevated)',
-                border: `1px solid ${isAdmin ? 'var(--ps-accent-border)' : 'var(--ps-hairline)'}`,
-                color: isAdmin ? 'var(--ps-accent)' : '#ffffff',
+                backgroundColor: 'var(--ps-bg-elevated)',
+                border: '1px solid var(--ps-border)',
+                color: '#ffffff',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -189,47 +189,35 @@ export const Layout: React.FC<LayoutProps> = ({
         )}
 
         <aside className={`sidebar no-print ${sidebarOpen ? 'open' : ''}`}>
-          <div>
-            <div
-              style={{
-                fontSize: 12,
-                fontWeight: 500,
-                color: 'var(--ps-text-dim)',
-                padding: '8px 12px',
-              }}
-            >
-              Workspace
-            </div>
-            <nav className="sidebar-nav">
-              {visibleNav.map((item) => {
-                const isActive = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    className={`nav-item ${isActive ? 'active' : ''}`}
-                    onClick={() => handleNavClick(item.id)}
-                  >
-                    <span className="nav-item-left">
-                      {item.icon}
-                      <span>{item.label}</span>
+          <nav className="sidebar-nav" aria-label="Main navigation">
+            {visibleNav.map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  className={`nav-item ${isActive ? 'active' : ''}`}
+                  onClick={() => handleNavClick(item.id)}
+                >
+                  <span className="nav-item-left">
+                    {item.icon}
+                    <span>{item.label}</span>
+                  </span>
+                  {item.badge !== undefined && (
+                    <span
+                      className="tabular-nums"
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 500,
+                        color: isActive ? '#ffffff' : 'var(--ps-text-muted)',
+                      }}
+                    >
+                      {item.badge}
                     </span>
-                    {item.badge !== undefined && (
-                      <span
-                        className="tabular-nums"
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 500,
-                          color: 'var(--ps-accent)',
-                        }}
-                      >
-                        {item.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
 
           <div
             style={{
@@ -243,7 +231,7 @@ export const Layout: React.FC<LayoutProps> = ({
             }}
           >
             <div>
-              <div style={{ fontSize: 13, fontWeight: 500, color: '#ffffff' }}>
+              <div style={{ fontSize: 12.5, fontWeight: 500, color: '#ffffff' }}>
                 {currentUser.designation}
               </div>
               <div style={{ fontSize: 12, color: 'var(--ps-text-muted)', marginTop: 4 }}>
@@ -289,7 +277,7 @@ export const Layout: React.FC<LayoutProps> = ({
       <ConfirmModal
         open={confirmReset}
         title="Restore sample data"
-        description="Reset all staff profiles, attendance logs, leave requests, holidays, and payroll records back to the initial Powershift dataset."
+        description="Reset profiles, attendance logs, leave requests, holidays, and payroll back to the initial dataset."
         confirmLabel="Restore sample data"
         danger={true}
         onConfirm={() => {

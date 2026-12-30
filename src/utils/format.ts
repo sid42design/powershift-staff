@@ -12,10 +12,9 @@ export function formatDate(dateStr: string): string {
   if (!dateStr) return '—';
   const d = new Date(`${dateStr}T00:00:00`);
   if (Number.isNaN(d.getTime())) return dateStr;
-  return d.toLocaleDateString('en-IN', {
+  return d.toLocaleDateString('en-GB', {
     day: '2-digit',
     month: 'short',
-    year: 'numeric',
   });
 }
 
@@ -26,6 +25,15 @@ export function formatMonthLabel(monthStr: string): string {
     month: 'long',
     year: 'numeric',
   });
+}
+
+export function formatTime24(time24?: string): string {
+  if (!time24) return '—';
+  const [hhStr, mmStr] = time24.split(':');
+  const hh = Number(hhStr);
+  const mm = Number(mmStr);
+  if (Number.isNaN(hh) || Number.isNaN(mm)) return time24;
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 
 export function formatTime12(time24?: string): string {
@@ -86,7 +94,12 @@ export function calcRecordWorkedMinutes(
 export function calcRecordDuration(
   record?: Pick<AttendanceRecord, 'checkIn' | 'checkOut' | 'sessions'> | null
 ): string {
-  return formatMinutesDuration(calcRecordWorkedMinutes(record));
+  const sessions = getRecordSessions(record);
+  const totalMins = calcRecordWorkedMinutes(record);
+  if (totalMins > 0) return formatMinutesDuration(totalMins);
+  if (isRecordActive(record)) return 'In shift';
+  if (sessions.some((s) => Boolean(s.checkIn) && Boolean(s.checkOut))) return '0h 00m';
+  return '—';
 }
 
 export function formatSessionsSummary(
@@ -97,7 +110,7 @@ export function formatSessionsSummary(
   return sessions
     .map(
       (s) =>
-        `${formatTime12(s.checkIn)} – ${s.checkOut ? formatTime12(s.checkOut) : 'Active'}`
+        `${formatTime24(s.checkIn)} – ${s.checkOut ? formatTime24(s.checkOut) : 'Active'}`
     )
     .join(', ');
 }

@@ -14,12 +14,11 @@ import { useApp } from '../context/AppContext';
 import type { PayrollEntry } from '../types';
 import {
   calcRecordDuration,
+  calcRecordWorkedMinutes,
   formatDate,
   formatINR,
+  formatMinutesDuration,
   formatMonthLabel,
-  formatSessionsSummary,
-  formatTime12,
-  getRecordSessions,
   getTodayISO,
   isRecordActive,
 } from '../utils/format';
@@ -29,18 +28,7 @@ interface OverviewViewProps {
   onNavigate: (tab: NavTab) => void;
 }
 
-function toDayMinutes(time24?: string): number {
-  if (!time24) return 0;
-  const [h, m] = time24.split(':').map(Number);
-  if (Number.isNaN(h) || Number.isNaN(m)) return 0;
-  return Math.max(0, Math.min(1440, h * 60 + m));
-}
-
-function formatDayMonth(dateStr: string): string {
-  const d = new Date(`${dateStr}T00:00:00`);
-  if (Number.isNaN(d.getTime())) return dateStr;
-  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
-}
+const STANDARD_DAY_MINUTES = 480; // 8h workday target
 
 export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
   const {
@@ -79,9 +67,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
   const myTodayRecord = attendance.find(
     (a) => a.staffId === currentUser.id && a.date === todayISO
   );
-  const myTodaySessions = getRecordSessions(myTodayRecord);
   const myActiveNow = isRecordActive(myTodayRecord);
-  const myTodayWorked = calcRecordDuration(myTodayRecord);
+  const myWorkedMins = calcRecordWorkedMinutes(myTodayRecord);
+  const myTodayWorked = myWorkedMins > 0 ? formatMinutesDuration(myWorkedMins) : '0h 00m';
+  const myProgressPct = Math.min(
+    100,
+    Math.round((myWorkedMins / STANDARD_DAY_MINUTES) * 100)
+  );
 
   const myMonthAttendance = attendance.filter(
     (a) => a.staffId === currentUser.id && a.date.startsWith(currentMonth)
@@ -117,16 +109,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
   const presentToday = statusBreakdown.present + statusBreakdown.partial;
   const totalTeam = Math.max(1, activeStaff.length);
 
-  const liveClockStr = now
-    .toLocaleTimeString('en-IN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: true,
-    })
-    .toUpperCase();
-
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const liveClock24Str = now.toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  });
 
   if (!isAdmin) {
     // STAFF OVERVIEW
@@ -135,8 +123,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
         <div className="page-header">
           <div>
             <h1 className="page-title">My workspace</h1>
-            <p className="page-subtitle">
-              {currentUser.name} · {currentUser.designation} · {currentUser.location}
+            <p className="page-subtitle tabular-nums">
+              {formatDate(todayISO)} · {currentUser.location}
             </p>
           </div>
           <div className="page-actions">
@@ -151,7 +139,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
         </div>
 
         <div className="overview-top-stack">
-          {/* Shift Console Band (Supports multiple clock-ins & clock-outs per day) */}
+          {/* Daily Shift Console (24hr live clock + total worked hours) */}
           <section className="shift-console-band" aria-label="Daily attendance clock">
             <div
               style={{
@@ -174,15 +162,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                   }}
                 >
                   <span className={`live-dot ${myActiveNow ? '' : 'idle'}`} />
-                  <span>
-                    {myActiveNow
-                      ? 'Active shift session'
-                      : myTodaySessions.length > 0
-                      ? `Clocked out · ${myTodaySessions.length} session${
-                          myTodaySessions.length === 1 ? '' : 's'
-                        } today`
-                      : `Today · ${formatDate(todayISO)}`}
-                  </span>
+                  <span>{myActiveNow ? 'In shift' : 'Off shift'}</span>
                 </div>
 
                 <div
@@ -195,7 +175,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                     lineHeight: 1.1,
                   }}
                 >
-                  {liveClockStr}
+                  {liveClock24Str}
                 </div>
 
                 <div
@@ -220,11 +200,15 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                     </span>
                   )}
 
-                  {myTodayWorked !== '—' && (
+                  {(myTodayRecord || myWorkedMins > 0) && (
                     <span className="tabular-nums">
-                      Total logged{' '}
+                      Worked today{' '}
                       <span style={{ color: '#ffffff', fontWeight: 500 }}>
-                        {myTodayWorked}
+                        {myWorkedMins > 0
+                          ? myTodayWorked
+                          : myActiveNow
+                          ? 'In progress'
+                          : '0h 00m'}
                       </span>
                     </span>
                   )}
@@ -247,80 +231,35 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                     onClick={() => clockIn(currentUser.id)}
                   >
                     <LogIn size={16} strokeWidth={1.5} />
-                    {myTodaySessions.length > 0 ? 'Clock in again' : 'Clock in'}
+                    {myTodayRecord ? 'Clock in again' : 'Clock in'}
                   </button>
                 )}
               </div>
             </div>
 
-            {myTodaySessions.length > 0 && (
-              <>
-                <div className="session-list">
-                  {myTodaySessions.map((sess, idx) => {
-                    const isOpen = !sess.checkOut;
-                    return (
-                      <span
-                        key={`${sess.checkIn}-${idx}`}
-                        className={`session-pill tabular-nums ${isOpen ? 'active' : ''}`}
-                      >
-                        <span style={{ color: isOpen ? 'var(--ps-accent)' : 'var(--ps-text-muted)' }}>
-                          #{idx + 1}
-                        </span>
-                        <span>
-                          {formatTime12(sess.checkIn)} –{' '}
-                          {sess.checkOut ? formatTime12(sess.checkOut) : 'Active'}
-                        </span>
-                      </span>
-                    );
-                  })}
+            {myTodayRecord && (
+              <div className="hours-progress-wrap" aria-label="Daily worked hours">
+                <div className="hours-progress-track">
+                  <div
+                    className="hours-progress-fill"
+                    style={{ width: `${myProgressPct}%` }}
+                  />
                 </div>
-
-                {/* Proportional 24h Intraday Shift Timeline */}
-                <div className="shift-timeline-wrap" aria-label="Intraday session timeline">
-                  <div className="shift-timeline-track">
-                    {myTodaySessions.map((sess, idx) => {
-                      const startMin = toDayMinutes(sess.checkIn);
-                      const endMin = sess.checkOut
-                        ? Math.max(startMin, toDayMinutes(sess.checkOut))
-                        : Math.max(startMin, nowMinutes);
-                      const leftPct = (startMin / 1440) * 100;
-                      const widthPct = Math.max(1.2, ((endMin - startMin) / 1440) * 100);
-                      return (
-                        <div
-                          key={`seg-${sess.checkIn}-${idx}`}
-                          className={`shift-timeline-seg ${!sess.checkOut ? 'open' : ''}`}
-                          style={{
-                            left: `${leftPct.toFixed(2)}%`,
-                            width: `${Math.min(100 - leftPct, widthPct).toFixed(2)}%`,
-                          }}
-                          title={`Session #${idx + 1}: ${formatTime12(sess.checkIn)} – ${
-                            sess.checkOut ? formatTime12(sess.checkOut) : 'Active'
-                          }`}
-                        />
-                      );
-                    })}
-                  </div>
-                  <div className="shift-timeline-ticks tabular-nums">
-                    <span>12 AM</span>
-                    <span>06 AM</span>
-                    <span>12 PM</span>
-                    <span>06 PM</span>
-                    <span>12 AM</span>
-                  </div>
+                <div className="hours-progress-meta tabular-nums">
+                  <span>Total worked {myTodayWorked}</span>
+                  <span>8h 00m standard day</span>
                 </div>
-              </>
+              </div>
             )}
           </section>
 
-          {/* Distinct KPI Summary Band */}
+          {/* Monthly KPI Summary Band */}
           <section className="section-band" aria-label="Monthly summary">
             <div className="metric-strip">
               <div className="metric-cell">
                 <div className="metric-label">{formatMonthLabel(currentMonth)}</div>
                 <div className="metric-value tabular-nums">{myPresentCount} days</div>
-                <div className="metric-sub">
-                  {myLateCount} late arrival{myLateCount === 1 ? '' : 's'}
-                </div>
+                <div className="metric-sub">{myLateCount} late</div>
               </div>
 
               <div className="metric-cell">
@@ -328,7 +267,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                 <div className="metric-value tabular-nums">
                   {currentUser.leaveBalances.casual} days
                 </div>
-                <div className="metric-sub">Available balance</div>
+                <div className="metric-sub">Balance</div>
               </div>
 
               <div className="metric-cell">
@@ -337,7 +276,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                   {currentUser.leaveBalances.sick + currentUser.leaveBalances.earned} days
                 </div>
                 <div className="metric-sub tabular-nums">
-                  {currentUser.leaveBalances.sick} SL · {currentUser.leaveBalances.earned} EL remaining
+                  {currentUser.leaveBalances.sick} SL · {currentUser.leaveBalances.earned} EL
                 </div>
               </div>
 
@@ -349,14 +288,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                 <div className="metric-sub">
                   {myLatestSlip
                     ? `${formatMonthLabel(myLatestSlip.month)} · ${myLatestSlip.paymentStatus}`
-                    : 'No payslip issued'}
+                    : 'No slip yet'}
                 </div>
               </div>
             </div>
           </section>
         </div>
 
-        {/* Distinct Content Sections Split */}
+        {/* Recent Attendance & Latest Payslip Split */}
         <div className="split-columns">
           <section className="section-block">
             <div className="section-head">
@@ -374,8 +313,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                 <thead>
                   <tr>
                     <th>Date</th>
-                    <th>Sessions</th>
-                    <th>Total</th>
+                    <th>Hours worked</th>
                     <th>Status</th>
                   </tr>
                 </thead>
@@ -384,31 +322,25 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                     .slice()
                     .sort((a, b) => b.date.localeCompare(a.date))
                     .slice(0, 6)
-                    .map((rec) => {
-                      const sess = getRecordSessions(rec);
-                      return (
-                        <tr key={rec.id}>
-                          <td
-                            className="tabular-nums"
-                            style={{ color: '#fff', fontWeight: 500, whiteSpace: 'nowrap' }}
-                          >
-                            {formatDate(rec.date)}
-                          </td>
-                          <td className="tabular-nums" style={{ color: 'var(--ps-text-muted)', fontSize: 12.5 }}>
-                            {sess.length > 0 ? formatSessionsSummary(rec) : rec.notes || '—'}
-                          </td>
-                          <td
-                            className="tabular-nums"
-                            style={{ color: '#fff', whiteSpace: 'nowrap' }}
-                          >
-                            {calcRecordDuration(rec)}
-                          </td>
-                          <td>
-                            <StatusBadge status={rec.status} />
-                          </td>
-                        </tr>
-                      );
-                    })}
+                    .map((rec) => (
+                      <tr key={rec.id}>
+                        <td
+                          className="tabular-nums"
+                          style={{ color: '#fff', fontWeight: 500, whiteSpace: 'nowrap' }}
+                        >
+                          {formatDate(rec.date)}
+                        </td>
+                        <td
+                          className="tabular-nums"
+                          style={{ color: '#fff', whiteSpace: 'nowrap' }}
+                        >
+                          {calcRecordDuration(rec)}
+                        </td>
+                        <td>
+                          <StatusBadge status={rec.status} />
+                        </td>
+                      </tr>
+                    ))}
                 </tbody>
               </table>
             </div>
@@ -419,28 +351,19 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                 .slice()
                 .sort((a, b) => b.date.localeCompare(a.date))
                 .slice(0, 5)
-                .map((rec) => {
-                  const sess = getRecordSessions(rec);
-                  return (
-                    <div key={rec.id} className="mobile-row-item">
-                      <div className="mobile-row-top">
-                        <span className="tabular-nums" style={{ color: '#fff', fontWeight: 500 }}>
-                          {formatDate(rec.date)}
-                        </span>
-                        <StatusBadge status={rec.status} />
-                      </div>
-                      <div className="tabular-nums" style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
-                        {sess.length > 0 ? formatSessionsSummary(rec) : rec.notes || 'No punches'}
-                      </div>
-                      {calcRecordDuration(rec) !== '—' && (
-                        <div className="tabular-nums" style={{ fontSize: 12, color: 'var(--ps-accent)' }}>
-                          Total {calcRecordDuration(rec)} ({sess.length} session
-                          {sess.length === 1 ? '' : 's'})
-                        </div>
-                      )}
+                .map((rec) => (
+                  <div key={rec.id} className="mobile-row-item">
+                    <div className="mobile-row-top">
+                      <span className="tabular-nums" style={{ color: '#fff', fontWeight: 500 }}>
+                        {formatDate(rec.date)}
+                      </span>
+                      <StatusBadge status={rec.status} />
                     </div>
-                  );
-                })}
+                    <div className="tabular-nums" style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
+                      Hours worked: <span style={{ color: '#fff' }}>{calcRecordDuration(rec)}</span>
+                    </div>
+                  </div>
+                ))}
             </div>
           </section>
 
@@ -480,7 +403,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                   </div>
                   <div>
                     <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>Net pay</div>
-                    <div className="font-accent tabular-nums" style={{ fontSize: 16, fontWeight: 500, color: 'var(--ps-accent)', marginTop: 4 }}>
+                    <div className="font-accent tabular-nums" style={{ fontSize: 16, fontWeight: 500, color: '#fff', marginTop: 4 }}>
                       {formatINR(myLatestSlip.netPay)}
                     </div>
                   </div>
@@ -488,14 +411,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
 
                 <div style={{ display: 'flex', gap: 8, paddingTop: 16, flexWrap: 'wrap' }}>
                   <button
-                    className="btn btn-primary btn-sm"
+                    className="btn btn-secondary btn-sm"
                     onClick={() => downloadPayslipPDF(myLatestSlip, currentUser)}
                   >
                     <Download size={14} strokeWidth={1.5} />
                     Download PDF
                   </button>
                   <button
-                    className="btn btn-secondary btn-sm"
+                    className="btn btn-ghost btn-sm"
                     onClick={() => setSelectedSlip(myLatestSlip)}
                   >
                     View payslip
@@ -511,13 +434,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                   className="btn btn-ghost btn-sm"
                   onClick={() => onNavigate('holidays')}
                 >
-                  All holidays
+                  View all
                 </button>
               </div>
               <div className="hairline-list">
                 {upcomingHolidays.length === 0 ? (
                   <div style={{ padding: '20px 0', fontSize: 13, color: 'var(--ps-text-muted)' }}>
-                    No upcoming holidays scheduled
+                    No upcoming holidays
                   </div>
                 ) : (
                   upcomingHolidays.map((h) => (
@@ -563,8 +486,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
       <div className="page-header">
         <div>
           <h1 className="page-title">Team overview</h1>
-          <p className="page-subtitle">
-            {formatDate(todayISO)} · {activeStaff.length} active staff across Bengaluru HQ and remote
+          <p className="page-subtitle tabular-nums">
+            {formatDate(todayISO)} · {activeStaff.length} active staff
           </p>
         </div>
         <div className="page-actions">
@@ -572,7 +495,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
             className="btn btn-secondary btn-sm"
             onClick={() => onNavigate('attendance')}
           >
-            Review attendance
+            Attendance
           </button>
           <button
             className="btn btn-primary btn-sm"
@@ -584,7 +507,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
         </div>
       </div>
 
-      {/* Distinct Admin KPI Band */}
+      {/* Admin KPI Band */}
       <section className="section-band" aria-label="Operations summary">
         <div className="metric-strip">
           <div className="metric-cell">
@@ -599,33 +522,29 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
             <div className="metric-label">Pending leave</div>
             <div className="metric-value tabular-nums">{pendingLeaves.length}</div>
             <div className="metric-sub">
-              {pendingLeaves.length > 0 ? 'Awaiting approval' : 'All reviewed'}
+              {pendingLeaves.length > 0 ? 'Awaiting review' : 'All reviewed'}
             </div>
           </div>
 
           <div className="metric-cell">
             <div className="metric-label">{formatMonthLabel(currentMonth)}</div>
             <div className="metric-value tabular-nums">{formatINR(monthNetTotal)}</div>
-            <div className="metric-sub">
-              {monthPayroll.length} employee slips
-            </div>
+            <div className="metric-sub">{monthPayroll.length} slips</div>
           </div>
 
           <div className="metric-cell">
             <div className="metric-label">Next holiday</div>
             <div className="metric-value tabular-nums">
-              {upcomingHolidays[0] ? formatDayMonth(upcomingHolidays[0].date) : '—'}
+              {upcomingHolidays[0] ? formatDate(upcomingHolidays[0].date) : '—'}
             </div>
             <div className="metric-sub">
-              {upcomingHolidays[0]
-                ? `${upcomingHolidays[0].name} · ${upcomingHolidays[0].location}`
-                : 'Add dates in Holidays'}
+              {upcomingHolidays[0] ? upcomingHolidays[0].name : 'None scheduled'}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Distinct Two-Column Operations Split */}
+      {/* Operations Split */}
       <div className="split-columns">
         <section className="section-block">
           <div className="section-head">
@@ -636,11 +555,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
               className="btn btn-ghost btn-sm"
               onClick={() => onNavigate('attendance')}
             >
-              Manage logs
+              Manage
             </button>
           </div>
 
-          {/* Proportional Team Attendance Ratio Moment */}
           <div className="roster-ratio-bar" aria-hidden="true">
             {statusBreakdown.present > 0 && (
               <div
@@ -687,14 +605,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
               <thead>
                 <tr>
                   <th>Employee</th>
-                  <th>Sessions</th>
+                  <th>Hours worked</th>
                   <th>Status</th>
                 </tr>
               </thead>
               <tbody>
                 {activeStaff.map((member) => {
                   const rec = todayRecordsMap.get(member.id);
-                  const sess = getRecordSessions(rec);
                   return (
                     <tr key={member.id}>
                       <td>
@@ -703,8 +620,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                           {member.department}
                         </div>
                       </td>
-                      <td className="tabular-nums" style={{ color: 'var(--ps-text-muted)', fontSize: 12.5 }}>
-                        {sess.length > 0 ? formatSessionsSummary(rec) : '—'}
+                      <td className="tabular-nums" style={{ color: '#fff', whiteSpace: 'nowrap' }}>
+                        {calcRecordDuration(rec)}
                       </td>
                       <td>
                         {rec ? (
@@ -729,14 +646,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
           <div className="mobile-row-list">
             {activeStaff.map((member) => {
               const rec = todayRecordsMap.get(member.id);
-              const sess = getRecordSessions(rec);
               return (
                 <div key={member.id} className="mobile-row-item">
                   <div className="mobile-row-top">
                     <div>
                       <div style={{ fontWeight: 500, color: '#fff' }}>{member.name}</div>
                       <div style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
-                        {member.department}
+                        {member.department} · {calcRecordDuration(rec)}
                       </div>
                     </div>
                     {rec ? (
@@ -750,11 +666,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                       </span>
                     )}
                   </div>
-                  {sess.length > 0 && (
-                    <div className="tabular-nums" style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
-                      {formatSessionsSummary(rec)}
-                    </div>
-                  )}
                 </div>
               );
             })}
@@ -774,7 +685,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
           <div className="hairline-list">
             {pendingLeaves.length === 0 ? (
               <div style={{ padding: '24px 0', fontSize: 13, color: 'var(--ps-text-muted)' }}>
-                All leave requests have been reviewed
+                All requests reviewed
               </div>
             ) : (
               pendingLeaves.map((req) => {
@@ -785,31 +696,21 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                     className="hairline-row"
                     style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
                   >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'flex-start',
-                        gap: 12,
-                      }}
-                    >
-                      <div>
-                        <div style={{ fontWeight: 500, color: '#fff' }}>
-                          {emp?.name ?? req.staffId}{' '}
-                          <span style={{ fontWeight: 400, color: 'var(--ps-text-muted)' }}>
-                            · {req.type}
-                          </span>
-                        </div>
-                        <div
-                          className="tabular-nums"
-                          style={{ fontSize: 12.5, color: 'var(--ps-accent)', marginTop: 4 }}
-                        >
-                          {formatDate(req.startDate)}
-                          {req.endDate !== req.startDate ? ` – ${formatDate(req.endDate)}` : ''} ·{' '}
-                          {req.days} day{req.days === 1 ? '' : 's'}
-                        </div>
+                    <div>
+                      <div style={{ fontWeight: 500, color: '#fff' }}>
+                        {emp?.name ?? req.staffId}{' '}
+                        <span style={{ fontWeight: 400, color: 'var(--ps-text-muted)' }}>
+                          · {req.type}
+                        </span>
                       </div>
-                      <StatusBadge status={req.status} />
+                      <div
+                        className="tabular-nums"
+                        style={{ fontSize: 12.5, color: 'var(--ps-text-muted)', marginTop: 4 }}
+                      >
+                        {formatDate(req.startDate)}
+                        {req.endDate !== req.startDate ? ` – ${formatDate(req.endDate)}` : ''} ·{' '}
+                        {req.days} day{req.days === 1 ? '' : 's'}
+                      </div>
                     </div>
                     <div style={{ fontSize: 13, color: 'var(--ps-text-muted)' }}>
                       {req.reason}

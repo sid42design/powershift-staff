@@ -76,23 +76,11 @@ export const LoginView: React.FC = () => {
               fontWeight: 500,
               lineHeight: 1.15,
               color: '#ffffff',
-              maxWidth: 420,
+              maxWidth: 400,
             }}
           >
-            Shift attendance, leave, and payroll for Powershift
+            Staff attendance, leave, and payroll
           </h1>
-          <p
-            style={{
-              marginTop: 12,
-              fontSize: 14,
-              color: 'var(--ps-text-muted)',
-              lineHeight: 1.6,
-              maxWidth: 420,
-            }}
-          >
-            Log multiple daily work sessions, track leave balances and company
-            holidays, and download monthly salary slips.
-          </p>
         </div>
 
         {/* Hairline-divided demo accounts */}
@@ -101,7 +89,7 @@ export const LoginView: React.FC = () => {
             style={{
               fontSize: 12,
               fontWeight: 500,
-              color: 'var(--ps-text-strong)',
+              color: 'var(--ps-text-muted)',
               paddingBottom: 8,
               borderBottom: '1px solid var(--ps-hairline)',
               display: 'flex',
@@ -109,7 +97,7 @@ export const LoginView: React.FC = () => {
               gap: 12,
             }}
           >
-            <span>Quick demo accounts</span>
+            <span>Demo accounts</span>
             <span style={{ color: 'var(--ps-text-dim)' }}>
               Password: password123
             </span>
@@ -136,7 +124,7 @@ export const LoginView: React.FC = () => {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: 12,
-                    padding: '12px 12px',
+                    padding: '12px',
                     border: 'none',
                     borderBottom: '1px solid var(--ps-hairline)',
                     backgroundColor: isSelected
@@ -153,7 +141,7 @@ export const LoginView: React.FC = () => {
                       style={{
                         fontSize: 13.5,
                         fontWeight: 500,
-                        color: isSelected ? 'var(--ps-accent)' : '#ffffff',
+                        color: '#ffffff',
                       }}
                     >
                       {member.name}
@@ -172,10 +160,7 @@ export const LoginView: React.FC = () => {
                     style={{
                       fontSize: 12,
                       fontWeight: 500,
-                      color:
-                        member.role === 'admin'
-                          ? 'var(--ps-accent)'
-                          : 'var(--ps-text-muted)',
+                      color: isSelected ? '#ffffff' : 'var(--ps-text-muted)',
                       flexShrink: 0,
                     }}
                   >
@@ -188,7 +173,7 @@ export const LoginView: React.FC = () => {
         </div>
 
         <div style={{ fontSize: 12, color: 'var(--ps-text-dim)' }}>
-          Powershift Private Limited · Brigade Road, Bengaluru
+          Powershift Private Limited · Bengaluru
         </div>
       </div>
 
@@ -197,9 +182,6 @@ export const LoginView: React.FC = () => {
         <div style={{ width: '100%', maxWidth: 380 }}>
           <div className="mobile-only-brand">
             <PowershiftLogo height={20} variant="dark-ui" accentMark={true} />
-            <span style={{ fontSize: 12, color: 'var(--ps-text-muted)', fontWeight: 500 }}>
-              Team Ops
-            </span>
           </div>
 
           <div style={{ marginBottom: 24 }}>
@@ -212,17 +194,8 @@ export const LoginView: React.FC = () => {
                 color: '#ffffff',
               }}
             >
-              Sign in to Powershift
+              Sign in
             </h2>
-            <p
-              style={{
-                margin: '8px 0 0',
-                fontSize: 14,
-                color: 'var(--ps-text-muted)',
-              }}
-            >
-              Sign in with your work email or staff ID
-            </p>
           </div>
 
           {/* Underline Role Switcher */}
@@ -240,7 +213,7 @@ export const LoginView: React.FC = () => {
               style={{ flex: 1, justifyContent: 'center' }}
             >
               <User size={16} strokeWidth={1.5} />
-              Staff portal
+              Staff
             </button>
             <button
               type="button"
@@ -251,7 +224,7 @@ export const LoginView: React.FC = () => {
               style={{ flex: 1, justifyContent: 'center' }}
             >
               <ShieldCheck size={16} strokeWidth={1.5} />
-              Admin portal
+              Admin
             </button>
           </div>
 
@@ -325,7 +298,7 @@ export const LoginView: React.FC = () => {
                   className="input"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  placeholder="Password"
+                  placeholder="••••••••"
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);

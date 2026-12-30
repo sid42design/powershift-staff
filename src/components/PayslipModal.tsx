@@ -28,7 +28,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     { label: 'House Rent Allowance (HRA)', amount: entry.hra },
     { label: 'Special & Commute Allowances', amount: entry.allowances },
     { label: 'Overtime Pay', amount: entry.overtimePay },
-    { label: 'Performance / Campaign Bonus', amount: entry.bonus },
+    { label: 'Performance Bonus', amount: entry.bonus },
   ];
 
   const deductions = [
@@ -79,7 +79,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
         </div>
 
         <div className="modal-body" style={{ backgroundColor: '#060608', padding: 20 }}>
-          {/* Full Dark Mode On-Screen Slip (prints black-on-white via @media print) */}
+          {/* On-Screen Dark Slip (prints white A4 sheet via @media print; Download PDF generates white A4 document) */}
           <div
             className="payslip-paper"
             style={{
@@ -95,7 +95,6 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
               className="payslip-print-header"
               style={{
                 backgroundColor: 'var(--ps-bg-subtle)',
-                borderTop: '2px solid #bce13a',
                 borderBottom: '1px solid var(--ps-hairline)',
                 padding: '20px 24px',
                 display: 'flex',
@@ -106,7 +105,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
               }}
             >
               <div>
-                <PowershiftLogo height={20} variant="dark-ui" accentMark={true} />
+                <PowershiftLogo height={20} variant="dark-ui" accentMark={false} />
                 <div
                   style={{
                     fontSize: 13,
@@ -126,11 +125,11 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
               </div>
               <div style={{ textAlign: 'right' }}>
                 <div
-                  className="font-accent payslip-print-accent"
+                  className="font-accent"
                   style={{
                     fontSize: 12,
                     fontWeight: 500,
-                    color: '#bce13a',
+                    color: 'var(--ps-text-muted)',
                   }}
                 >
                   Salary Payslip
@@ -148,7 +147,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
             </div>
 
             <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-              {/* Employee Metadata Grid (2 balanced columns on desktop, 1 on mobile) */}
+              {/* Employee Metadata Grid */}
               <div className="payslip-meta-grid">
                 {[
                   ['Employee name', staff.name],
@@ -158,7 +157,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                   ['Bank account', staff.bankAccount],
                   ['PAN / UAN', `${staff.pan} / ${staff.uan}`],
                   ['Work location', staff.location],
-                  ['Paid on', entry.paidOn ? formatDate(entry.paidOn) : 'Scheduled'],
+                  ['Pay date', entry.paidOn ? formatDate(entry.paidOn) : 'Scheduled'],
                 ].map(([label, val]) => (
                   <div
                     key={label}
@@ -218,7 +217,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                       borderBottom: '1px solid var(--ps-border)',
                       fontSize: 12,
                       fontWeight: 500,
-                      color: 'var(--ps-accent)',
+                      color: '#ffffff',
                       display: 'flex',
                       justifyContent: 'space-between',
                     }}
@@ -266,7 +265,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                       borderBottom: '1px solid var(--ps-border)',
                       fontSize: 12,
                       fontWeight: 500,
-                      color: 'var(--ps-red)',
+                      color: '#ffffff',
                       display: 'flex',
                       justifyContent: 'space-between',
                     }}
@@ -364,10 +363,8 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                   gap: 8,
                 }}
               >
-                <span>
-                  Computer-generated salary slip issued by Powershift Private Limited
-                </span>
-                <span>Made for motor community</span>
+                <span>Computer-generated payslip · No signature required</span>
+                <span>Powershift Private Limited · Bengaluru</span>
               </div>
             </div>
           </div>

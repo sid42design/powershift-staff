@@ -21,8 +21,6 @@ import {
   exportToCSV,
   formatDate,
   formatMonthLabel,
-  formatSessionsSummary,
-  formatTime12,
   getRecordSessions,
   getTodayISO,
   isRecordActive,
@@ -43,7 +41,7 @@ const STATUS_DOT: Record<AttendanceStatus, string> = {
   Late: 'var(--ps-amber)',
   Absent: 'var(--ps-red)',
   'On Leave': 'var(--ps-blue)',
-  Holiday: 'var(--ps-accent)',
+  Holiday: 'var(--ps-text-strong)',
 };
 
 const SHORT_STATUS: Record<AttendanceStatus, string> = {
@@ -79,7 +77,7 @@ export const AttendanceView: React.FC = () => {
   const [search, setSearch] = useState('');
   const [viewMode, setViewMode] = useState<'table' | 'calendar'>('table');
 
-  // Edit / Add Attendance Modal (Admin, supports multiple sessions)
+  // Edit / Add Attendance Modal (Admin, 24hr time inputs)
   const [editOpen, setEditOpen] = useState(false);
   const [editingRec, setEditingRec] = useState<AttendanceRecord | null>(null);
   const [formStaffId, setFormStaffId] = useState(staff[0]?.id ?? '');
@@ -172,7 +170,6 @@ export const AttendanceView: React.FC = () => {
     ? attendance.find((a) => a.staffId === currentUser.id && a.date === todayISO)
     : undefined;
   const myActiveNow = isRecordActive(myTodayRecord);
-  const myTodaySessions = getRecordSessions(myTodayRecord);
 
   const openAddModal = () => {
     setEditingRec(null);
@@ -237,24 +234,18 @@ export const AttendanceView: React.FC = () => {
         'Employee ID',
         'Employee Name',
         'Department',
-        'First Clock In',
-        'Last Clock Out',
-        'Sessions',
-        'Total Duration',
+        'Hours Worked',
         'Status',
-        'Adjusted by Admin',
+        'Adjusted',
         'Notes',
       ],
       visibleRecords.map((r) => {
         const emp = staffMap.get(r.staffId);
         return [
-          r.date,
+          formatDate(r.date),
           r.staffId,
           emp?.name ?? r.staffId,
           emp?.department ?? '',
-          r.checkIn ?? '',
-          r.checkOut ?? '',
-          formatSessionsSummary(r),
           calcRecordDuration(r),
           r.status,
           r.overriddenByAdmin ? 'Yes' : 'No',
@@ -269,18 +260,14 @@ export const AttendanceView: React.FC = () => {
       <div className="page-header">
         <div>
           <h1 className="page-title">{isAdmin ? 'Attendance' : 'My attendance'}</h1>
-          <p className="page-subtitle">
-            {isAdmin
-              ? 'Review daily sessions, adjust records, and export monthly CSV logs'
-              : 'Clock in or out across sessions, inspect your monthly calendar, and export CSV'}
-          </p>
+          <p className="page-subtitle">Daily hours worked and monthly logs</p>
         </div>
 
         <div className="page-actions">
           {currentUser &&
             (myActiveNow ? (
               <button
-                className="btn btn-primary btn-sm"
+                className={`btn ${isAdmin ? 'btn-secondary' : 'btn-primary'} btn-sm`}
                 onClick={() => clockOut(currentUser.id)}
               >
                 <LogOutIcon size={14} strokeWidth={1.5} />
@@ -288,11 +275,11 @@ export const AttendanceView: React.FC = () => {
               </button>
             ) : (
               <button
-                className="btn btn-primary btn-sm"
+                className={`btn ${isAdmin ? 'btn-secondary' : 'btn-primary'} btn-sm`}
                 onClick={() => clockIn(currentUser.id)}
               >
                 <LogIn size={14} strokeWidth={1.5} />
-                {myTodaySessions.length > 0 ? 'Clock in again' : 'Clock in'}
+                {myTodayRecord ? 'Clock in again' : 'Clock in'}
               </button>
             ))}
           <button className="btn btn-secondary btn-sm" onClick={handleExportCSV}>
@@ -317,7 +304,7 @@ export const AttendanceView: React.FC = () => {
         </div>
       </div>
 
-      {/* Distinct Summary Band */}
+      {/* Summary Band */}
       <section className="section-band" aria-label="Attendance status summary" style={{ paddingTop: 16, paddingBottom: 16 }}>
         <div
           style={{
@@ -410,7 +397,7 @@ export const AttendanceView: React.FC = () => {
           />
           <input
             className="input"
-            placeholder="Search logs"
+            placeholder="Search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{ paddingLeft: 36 }}
@@ -446,8 +433,7 @@ export const AttendanceView: React.FC = () => {
                 <tr>
                   <th>Date</th>
                   {isAdmin && <th>Employee</th>}
-                  <th>Sessions</th>
-                  <th>Total hours</th>
+                  <th>Hours worked</th>
                   <th>Status</th>
                   <th>Notes</th>
                   {isAdmin && <th style={{ textAlign: 'right' }}>Actions</th>}
@@ -457,16 +443,15 @@ export const AttendanceView: React.FC = () => {
                 {visibleRecords.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={isAdmin ? 7 : 5}
+                      colSpan={isAdmin ? 6 : 4}
                       style={{ textAlign: 'center', padding: 36, color: 'var(--ps-text-muted)' }}
                     >
-                      No attendance entries match these filters for {formatMonthLabel(monthFilter)}
+                      No matching attendance logs
                     </td>
                   </tr>
                 ) : (
                   visibleRecords.map((rec) => {
                     const emp = staffMap.get(rec.staffId);
-                    const sess = getRecordSessions(rec);
                     return (
                       <tr key={rec.id}>
                         <td className="tabular-nums" style={{ fontWeight: 500, color: '#fff', whiteSpace: 'nowrap' }}>
@@ -482,28 +467,7 @@ export const AttendanceView: React.FC = () => {
                             </div>
                           </td>
                         )}
-                        <td className="tabular-nums" style={{ fontSize: 12.5 }}>
-                          {sess.length > 0 ? (
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                              {sess.map((s, idx) => (
-                                <span
-                                  key={`${s.checkIn}-${idx}`}
-                                  style={{
-                                    color: !s.checkOut ? 'var(--ps-accent)' : 'var(--ps-text)',
-                                    whiteSpace: 'nowrap',
-                                  }}
-                                >
-                                  {formatTime12(s.checkIn)} –{' '}
-                                  {s.checkOut ? formatTime12(s.checkOut) : 'Active'}
-                                  {idx < sess.length - 1 ? ',' : ''}
-                                </span>
-                              ))}
-                            </div>
-                          ) : (
-                            '—'
-                          )}
-                        </td>
-                        <td className="tabular-nums" style={{ color: 'var(--ps-text-muted)', whiteSpace: 'nowrap' }}>
+                        <td className="tabular-nums" style={{ color: '#fff', whiteSpace: 'nowrap' }}>
                           {calcRecordDuration(rec)}
                         </td>
                         <td>
@@ -511,10 +475,10 @@ export const AttendanceView: React.FC = () => {
                             <StatusBadge status={rec.status} />
                             {rec.overriddenByAdmin && (
                               <span
-                                title="Adjusted by Admin"
+                                title="Adjusted by admin"
                                 style={{ fontSize: 12, color: 'var(--ps-text-dim)' }}
                               >
-                                Adjusted
+                                Edited
                               </span>
                             )}
                           </div>
@@ -556,12 +520,11 @@ export const AttendanceView: React.FC = () => {
           <div className="mobile-row-list">
             {visibleRecords.length === 0 ? (
               <div style={{ padding: '28px 0', textAlign: 'center', color: 'var(--ps-text-muted)' }}>
-                No attendance entries match these filters
+                No matching attendance logs
               </div>
             ) : (
               visibleRecords.map((rec) => {
                 const emp = staffMap.get(rec.staffId);
-                const sess = getRecordSessions(rec);
                 const dur = calcRecordDuration(rec);
                 return (
                   <div key={rec.id} className="mobile-row-item">
@@ -577,19 +540,8 @@ export const AttendanceView: React.FC = () => {
                       <StatusBadge status={rec.status} />
                     </div>
 
-                    <div className="mobile-row-meta">
-                      <div>
-                        <div style={{ color: 'var(--ps-text-dim)', fontSize: 12 }}>Sessions</div>
-                        <div className="tabular-nums" style={{ color: '#fff' }}>
-                          {sess.length > 0 ? formatSessionsSummary(rec) : '—'}
-                        </div>
-                      </div>
-                      <div>
-                        <div style={{ color: 'var(--ps-text-dim)', fontSize: 12 }}>Duration</div>
-                        <div className="tabular-nums" style={{ color: 'var(--ps-accent)', fontWeight: 500 }}>
-                          {dur}
-                        </div>
-                      </div>
+                    <div className="tabular-nums" style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
+                      Hours worked: <span style={{ color: '#fff', fontWeight: 500 }}>{dur}</span>
                     </div>
 
                     {rec.notes && (
@@ -644,7 +596,7 @@ export const AttendanceView: React.FC = () => {
             </div>
             {isAdmin && employeeFilter === 'ALL' && (
               <span style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
-                Select a team member above to view their calendar
+                Select a team member above
               </span>
             )}
           </div>
@@ -727,7 +679,7 @@ export const AttendanceView: React.FC = () => {
                         fontWeight: 500,
                         color:
                           dateStr === todayISO
-                            ? 'var(--ps-accent)'
+                            ? '#ffffff'
                             : isWeekend
                             ? 'var(--ps-text-dim)'
                             : '#fff',
@@ -766,7 +718,7 @@ export const AttendanceView: React.FC = () => {
         </div>
       )}
 
-      {/* Admin Add/Edit Attendance Modal (Multi-session editor) */}
+      {/* Admin Add/Edit Attendance Modal */}
       {editOpen && (
         <div className="modal-backdrop" role="dialog" aria-modal="true">
           <div className="modal-card">
@@ -834,7 +786,7 @@ export const AttendanceView: React.FC = () => {
                         justifyContent: 'space-between',
                       }}
                     >
-                      <span className="field-label">Sessions</span>
+                      <span className="field-label">Working sessions (24h)</span>
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm"
@@ -860,7 +812,7 @@ export const AttendanceView: React.FC = () => {
                         }}
                       >
                         <div className="field-group">
-                          <label className="field-label">Session {idx + 1} in</label>
+                          <label className="field-label">In (24h)</label>
                           <input
                             className="input"
                             type="time"
@@ -875,7 +827,7 @@ export const AttendanceView: React.FC = () => {
                           />
                         </div>
                         <div className="field-group">
-                          <label className="field-label">Session {idx + 1} out</label>
+                          <label className="field-label">Out (24h)</label>
                           <input
                             className="input"
                             type="time"
@@ -909,11 +861,11 @@ export const AttendanceView: React.FC = () => {
                 )}
 
                 <div className="field-group">
-                  <label className="field-label">Adjustment note</label>
+                  <label className="field-label">Note</label>
                   <input
                     className="input"
                     type="text"
-                    placeholder="Reason for manual adjustment"
+                    placeholder="Reason for adjustment"
                     value={formNotes}
                     onChange={(e) => setFormNotes(e.target.value)}
                   />
@@ -959,7 +911,7 @@ export const AttendanceView: React.FC = () => {
                   />
                 </div>
                 <div className="field-group">
-                  <label className="field-label">Status for all active staff</label>
+                  <label className="field-label">Status for active staff</label>
                   <select
                     className="select"
                     value={bulkStatus}
@@ -977,7 +929,7 @@ export const AttendanceView: React.FC = () => {
                   <input
                     className="input"
                     type="text"
-                    placeholder="Team offsite or schedule update"
+                    placeholder="Offsite or schedule update"
                     value={bulkNotes}
                     onChange={(e) => setBulkNotes(e.target.value)}
                   />

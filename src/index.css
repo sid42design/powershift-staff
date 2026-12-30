@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
 
-  /* Powershift Dark Tokens (#000000 + #bce13a) */
+  /* Powershift Dark Tokens (#000000 + disciplined #bce13a primary CTA) */
   --ps-bg-canvas: #000000;
   --ps-bg-subtle: #0a0a0c;
   --ps-bg-band: #0d0d0f;
@@ -12,7 +12,7 @@
 
   --ps-hairline: rgba(255, 255, 255, 0.08);
   --ps-border: rgba(255, 255, 255, 0.13);
-  --ps-border-strong: rgba(255, 255, 255, 0.22);
+  --ps-border-strong: rgba(255, 255, 255, 0.24);
 
   --ps-text: #e1e1e1;
   --ps-text-strong: #ffffff;
@@ -21,8 +21,8 @@
 
   --ps-accent: #bce13a;
   --ps-accent-hover: #c6e94b;
-  --ps-accent-tint: rgba(188, 225, 58, 0.12);
-  --ps-accent-border: rgba(188, 225, 58, 0.32);
+  --ps-accent-tint: rgba(188, 225, 58, 0.1);
+  --ps-accent-border: rgba(188, 225, 58, 0.28);
   --ps-accent-text: #000000;
 
   --ps-green: #4cc38a;
@@ -67,7 +67,7 @@ body {
 }
 
 ::selection {
-  background-color: rgba(188, 225, 58, 0.28);
+  background-color: rgba(255, 255, 255, 0.18);
   color: #ffffff;
 }
 
@@ -258,7 +258,7 @@ textarea:focus-visible {
 }
 .tab-btn.active {
   color: var(--ps-text-strong);
-  border-bottom-color: var(--ps-accent);
+  border-bottom-color: var(--ps-text-strong);
 }
 
 /* Inputs */
@@ -292,7 +292,7 @@ textarea:focus-visible {
 .input:focus,
 .select:focus,
 .textarea:focus {
-  border-color: var(--ps-accent);
+  border-color: var(--ps-border-strong);
   background-color: var(--ps-bg-surface);
 }
 
@@ -342,41 +342,36 @@ textarea:focus-visible {
   padding: 16px;
 }
 
-/* Proportional Intraday Shift Timeline (Signature Multi-Session Visual Moment) */
-.shift-timeline-wrap {
+/* Daily Working Hours Bar (replaces session timestamps with total worked hours vs 8h target) */
+.hours-progress-wrap {
   margin-top: 20px;
   padding-top: 16px;
   border-top: 1px solid var(--ps-hairline);
 }
 
-.shift-timeline-track {
+.hours-progress-track {
   position: relative;
-  height: 10px;
+  height: 8px;
   border-radius: 4px;
   background-color: var(--ps-bg-elevated);
   border: 1px solid var(--ps-hairline);
   overflow: hidden;
 }
 
-.shift-timeline-seg {
-  position: absolute;
-  top: 1px;
-  bottom: 1px;
-  border-radius: 2px;
+.hours-progress-fill {
+  height: 100%;
+  border-radius: 3px;
   background-color: var(--ps-accent);
-  min-width: 6px;
+  transition: width 240ms var(--ps-ease);
 }
 
-.shift-timeline-seg.open {
-  background-color: var(--ps-accent);
-}
-
-.shift-timeline-ticks {
+.hours-progress-meta {
   display: flex;
   justify-content: space-between;
-  margin-top: 6px;
-  font-size: 11px;
-  color: var(--ps-text-dim);
+  align-items: center;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--ps-text-muted);
 }
 
 /* Proportional Team Attendance Breakdown Bar (Admin Moment) */
@@ -506,33 +501,7 @@ textarea:focus-visible {
   border-bottom: none;
 }
 
-/* Session Pills for Multiple Clock-In/Out Intervals */
-.session-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.session-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 10px;
-  border-radius: 6px;
-  background-color: var(--ps-bg-surface);
-  border: 1px solid var(--ps-hairline);
-  font-size: 12px;
-  color: var(--ps-text);
-}
-
-.session-pill.active {
-  background-color: var(--ps-accent-tint);
-  border-color: var(--ps-accent-border);
-  color: var(--ps-text-strong);
-}
-
-/* Live Pulse (reserved ONLY for actively running clock-in session dot) */
+/* Live Dot (reserved strictly for active shift session indicator) */
 .live-dot {
   width: 6px;
   height: 6px;
@@ -545,7 +514,7 @@ textarea:focus-visible {
   background-color: var(--ps-text-dim);
 }
 
-/* Quiet Semantic Status Indicator (Dot + Label, no heavy boxed pill borders) */
+/* Quiet Semantic Status Indicator */
 .status-inline {
   display: inline-flex;
   align-items: center;
@@ -593,10 +562,10 @@ textarea:focus-visible {
 }
 
 .status-accent {
-  color: var(--ps-accent);
+  color: var(--ps-text-strong);
 }
 .status-accent .status-inline-dot {
-  background-color: var(--ps-accent);
+  background-color: var(--ps-text-strong);
 }
 
 .status-neutral {
@@ -634,7 +603,7 @@ textarea:focus-visible {
 }
 
 .ps-table th {
-  padding: 12px 12px;
+  padding: 12px;
   font-family: var(--ps-font-accent);
   font-size: 12px;
   font-weight: 500;
@@ -646,7 +615,7 @@ textarea:focus-visible {
 }
 
 .ps-table td {
-  padding: 12px 12px;
+  padding: 12px;
   border-bottom: 1px solid var(--ps-hairline);
   vertical-align: middle;
   color: var(--ps-text);
@@ -751,7 +720,6 @@ textarea:focus-visible {
 }
 
 .nav-item {
-  position: relative;
   width: 100%;
   height: 36px;
   display: flex;
@@ -780,27 +748,12 @@ textarea:focus-visible {
   transform: scale(0.99);
 }
 
-/* Quiet Craft Active State (raised dark surface step + crisp lime edge indicator, zero bright slab) */
+/* Quiet Monochrome Active Navigation State (full border + raised dark step, reserving lime for main actions) */
 .nav-item.active {
   background-color: var(--ps-bg-elevated);
-  border-color: var(--ps-hairline);
+  border-color: var(--ps-border);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   color: var(--ps-text-strong);
-}
-
-.nav-item.active::before {
-  content: '';
-  position: absolute;
-  left: -1px;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  border-radius: 2px;
-  background-color: var(--ps-accent);
-}
-
-.nav-item.active svg {
-  color: var(--ps-accent);
 }
 
 .nav-item-left {
@@ -1054,7 +1007,7 @@ textarea:focus-visible {
 
 .calendar-cell.today {
   background-color: var(--ps-bg-surface);
-  border-top: 2px solid var(--ps-accent);
+  border-top: 2px solid var(--ps-text-strong);
 }
 
 .calendar-cell.empty {
@@ -1206,7 +1159,7 @@ textarea:focus-visible {
     transition: color 140ms var(--ps-ease);
   }
   .mobile-nav-btn.active {
-    color: var(--ps-accent);
+    color: var(--ps-text-strong);
   }
   .mobile-nav-badge {
     position: absolute;
@@ -1215,10 +1168,11 @@ textarea:focus-visible {
     min-width: 16px;
     height: 16px;
     border-radius: 8px;
-    background-color: var(--ps-accent);
-    color: #000000;
+    background-color: var(--ps-bg-elevated);
+    border: 1px solid var(--ps-border-strong);
+    color: var(--ps-text-strong);
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 500;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1350,11 +1304,15 @@ textarea:focus-visible {
   }
 }
 
-/* Print-only Payslip Layout */
+/* Clean White A4 Print Payslip Layout (no black backgrounds) */
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
   body {
     background: #ffffff !important;
-    color: #111111 !important;
+    color: #111114 !important;
   }
   .no-print {
     display: none !important;
@@ -1379,20 +1337,20 @@ textarea:focus-visible {
   }
   .payslip-paper {
     background: #ffffff !important;
-    color: #111111 !important;
-    border: 1px solid #d1d5db !important;
+    color: #111114 !important;
+    border: 1px solid #d4d4d8 !important;
+    border-radius: 0 !important;
   }
   .payslip-paper * {
-    color: #111111 !important;
-    border-color: #e5e7eb !important;
+    color: #111114 !important;
+    border-color: #d4d4d8 !important;
   }
   .payslip-paper .payslip-print-header {
-    background: #111111 !important;
-  }
-  .payslip-paper .payslip-print-header * {
-    color: #ffffff !important;
+    background: #ffffff !important;
+    border-top: 2px solid #18181b !important;
+    border-bottom: 1px solid #18181b !important;
   }
   .payslip-paper .payslip-print-accent {
-    color: #bce13a !important;
+    color: #111114 !important;
   }
 }

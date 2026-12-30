@@ -158,12 +158,8 @@ export const LeaveView: React.FC = () => {
     <>
       <div className="page-header">
         <div>
-          <h1 className="page-title">{isAdmin ? 'Leave management' : 'Leave & balances'}</h1>
-          <p className="page-subtitle">
-            {isAdmin
-              ? 'Review time-off requests and adjust employee leave balances'
-              : 'Check your available balance, request leave, and track approvals'}
-          </p>
+          <h1 className="page-title">Leave</h1>
+          <p className="page-subtitle">Balances and time-off requests</p>
         </div>
         <div className="page-actions">
           {isAdmin && (
@@ -199,7 +195,7 @@ export const LeaveView: React.FC = () => {
         </div>
       </div>
 
-      {/* Distinct Balance Strip Band */}
+      {/* Balance Strip Band */}
       <section className="section-band" aria-label="Leave balances">
         <div className="metric-strip cols-3">
           {[
@@ -207,7 +203,7 @@ export const LeaveView: React.FC = () => {
               label: 'Casual leave',
               value: currentUser.leaveBalances.casual,
               max: 12,
-              color: 'var(--ps-accent)',
+              color: '#ffffff',
             },
             {
               label: 'Sick leave',
@@ -227,7 +223,7 @@ export const LeaveView: React.FC = () => {
               <div key={item.label} className="metric-cell">
                 <div className="metric-label">
                   <span>{item.label}</span>
-                  <span className="tabular-nums" style={{ color: item.color }}>
+                  <span className="tabular-nums" style={{ color: 'var(--ps-text-muted)' }}>
                     {item.value} / {item.max}
                   </span>
                 </div>
@@ -258,9 +254,9 @@ export const LeaveView: React.FC = () => {
       {activeSubTab === 'requests' ? (
         <section className="section-block" style={{ gap: 16 }}>
           <div className="section-head">
-            <h2 className="section-title">Leave requests</h2>
+            <h2 className="section-title">Requests</h2>
             <span className="tabular-nums" style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
-              {filteredRequests.length} request{filteredRequests.length === 1 ? '' : 's'}
+              {filteredRequests.length}
             </span>
           </div>
 
@@ -307,7 +303,7 @@ export const LeaveView: React.FC = () => {
               />
               <input
                 className="input"
-                placeholder="Search requests"
+                placeholder="Search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 style={{ paddingLeft: 36 }}
@@ -320,7 +316,7 @@ export const LeaveView: React.FC = () => {
             <table className="ps-table">
               <thead>
                 <tr>
-                  <th>Request</th>
+                  <th>ID</th>
                   {isAdmin && <th>Employee</th>}
                   <th>Type</th>
                   <th>Dates</th>
@@ -337,7 +333,7 @@ export const LeaveView: React.FC = () => {
                       colSpan={isAdmin ? 8 : 7}
                       style={{ textAlign: 'center', padding: 36, color: 'var(--ps-text-muted)' }}
                     >
-                      No leave requests match these filters
+                      No leave requests found
                     </td>
                   </tr>
                 ) : (
@@ -367,7 +363,7 @@ export const LeaveView: React.FC = () => {
                               : ''}
                           </div>
                           {req.halfDay && (
-                            <span style={{ fontSize: 12, color: 'var(--ps-accent)' }}>
+                            <span style={{ fontSize: 12, color: 'var(--ps-text-muted)' }}>
                               Half day
                             </span>
                           )}
@@ -385,7 +381,7 @@ export const LeaveView: React.FC = () => {
                                 marginTop: 4,
                               }}
                             >
-                              Admin: {req.adminNote}
+                              Note: {req.adminNote}
                             </div>
                           )}
                         </td>
@@ -405,7 +401,7 @@ export const LeaveView: React.FC = () => {
                                   title="Approve"
                                   aria-label="Approve request"
                                 >
-                                  <Check size={14} strokeWidth={1.5} color="var(--ps-accent)" />
+                                  <Check size={14} strokeWidth={1.5} color="var(--ps-green)" />
                                 </button>
                                 <button
                                   className="btn btn-ghost btn-sm"
@@ -454,7 +450,7 @@ export const LeaveView: React.FC = () => {
           <div className="mobile-row-list">
             {filteredRequests.length === 0 ? (
               <div style={{ padding: '28px 0', textAlign: 'center', color: 'var(--ps-text-muted)' }}>
-                No leave requests match these filters
+                No leave requests found
               </div>
             ) : (
               filteredRequests.map((req) => {
@@ -482,8 +478,8 @@ export const LeaveView: React.FC = () => {
                         </div>
                       </div>
                       <div>
-                        <div style={{ color: 'var(--ps-text-dim)', fontSize: 12 }}>Duration</div>
-                        <div className="tabular-nums" style={{ color: 'var(--ps-accent)', fontWeight: 500 }}>
+                        <div style={{ color: 'var(--ps-text-dim)', fontSize: 12 }}>Days</div>
+                        <div className="tabular-nums" style={{ color: '#fff', fontWeight: 500 }}>
                           {req.days} day{req.days === 1 ? '' : 's'}
                           {req.halfDay ? ' (Half)' : ''}
                         </div>
@@ -495,7 +491,7 @@ export const LeaveView: React.FC = () => {
                     </div>
                     {req.adminNote && (
                       <div style={{ fontSize: 12, color: 'var(--ps-text-dim)' }}>
-                        Admin: {req.adminNote}
+                        Note: {req.adminNote}
                       </div>
                     )}
 
@@ -507,7 +503,7 @@ export const LeaveView: React.FC = () => {
                               className="btn btn-secondary btn-sm"
                               onClick={() => reviewLeaveRequest(req.id, 'Approved', 'Approved')}
                             >
-                              <Check size={14} strokeWidth={1.5} color="var(--ps-accent)" />
+                              <Check size={14} strokeWidth={1.5} color="var(--ps-green)" />
                               Approve
                             </button>
                             <button
@@ -549,7 +545,7 @@ export const LeaveView: React.FC = () => {
         /* Admin Leave Balances */
         <section className="section-block" style={{ gap: 16 }}>
           <div className="section-head">
-            <h2 className="section-title">Team leave balances</h2>
+            <h2 className="section-title">Team balances</h2>
           </div>
 
           <div className="table-wrap desktop-table-only">
@@ -558,10 +554,10 @@ export const LeaveView: React.FC = () => {
                 <tr>
                   <th>Employee</th>
                   <th>Department</th>
-                  <th>Casual leave</th>
-                  <th>Sick leave</th>
-                  <th>Earned leave</th>
-                  <th>Total remaining</th>
+                  <th>Casual</th>
+                  <th>Sick</th>
+                  <th>Earned</th>
+                  <th>Total</th>
                   <th style={{ textAlign: 'right' }}>Action</th>
                 </tr>
               </thead>
@@ -581,17 +577,17 @@ export const LeaveView: React.FC = () => {
                       </td>
                       <td>{member.department}</td>
                       <td className="font-accent tabular-nums" style={{ fontWeight: 500 }}>
-                        {member.leaveBalances.casual} days
+                        {member.leaveBalances.casual}
                       </td>
                       <td className="font-accent tabular-nums" style={{ fontWeight: 500 }}>
-                        {member.leaveBalances.sick} days
+                        {member.leaveBalances.sick}
                       </td>
                       <td className="font-accent tabular-nums" style={{ fontWeight: 500 }}>
-                        {member.leaveBalances.earned} days
+                        {member.leaveBalances.earned}
                       </td>
                       <td
                         className="font-accent tabular-nums"
-                        style={{ fontWeight: 500, color: 'var(--ps-accent)' }}
+                        style={{ fontWeight: 500, color: '#fff' }}
                       >
                         {total} days
                       </td>
@@ -627,7 +623,7 @@ export const LeaveView: React.FC = () => {
                         {member.department}
                       </div>
                     </div>
-                    <span className="font-accent tabular-nums" style={{ color: 'var(--ps-accent)', fontWeight: 500 }}>
+                    <span className="font-accent tabular-nums" style={{ color: '#fff', fontWeight: 500 }}>
                       {total} days
                     </span>
                   </div>
@@ -641,7 +637,7 @@ export const LeaveView: React.FC = () => {
                       onClick={() => openBalanceModal(member)}
                     >
                       <Edit2 size={14} strokeWidth={1.5} />
-                      Adjust balances
+                      Adjust
                     </button>
                   </div>
                 </div>
@@ -707,7 +703,7 @@ export const LeaveView: React.FC = () => {
                     onChange={(e) => setApplyHalfDay(e.target.checked)}
                     style={{ accentColor: 'var(--ps-accent)', width: 16, height: 16 }}
                   />
-                  Request half day (0.5 day)
+                  Half day (0.5 day)
                 </label>
 
                 <div className="grid-2">
@@ -750,25 +746,24 @@ export const LeaveView: React.FC = () => {
                   }}
                 >
                   <span style={{ color: 'var(--ps-text-muted)' }}>
-                    Working days counted (excludes weekends and holidays)
+                    Counted working days
                   </span>
-                  <span className="font-accent tabular-nums" style={{ color: 'var(--ps-accent)', fontWeight: 500 }}>
+                  <span className="font-accent tabular-nums" style={{ color: '#fff', fontWeight: 500 }}>
                     {leavePreview.days} day{leavePreview.days === 1 ? '' : 's'}
                   </span>
                 </div>
 
                 {leavePreview.excludedHolidays.length > 0 && (
                   <div style={{ fontSize: 12, color: 'var(--ps-green)' }}>
-                    Excluded company holidays:{' '}
-                    {leavePreview.excludedHolidays.map((h) => h.name).join(', ')}
+                    Excluded holidays: {leavePreview.excludedHolidays.map((h) => h.name).join(', ')}
                   </div>
                 )}
 
                 <div className="field-group">
-                  <label className="field-label">Reason &amp; handoff</label>
+                  <label className="field-label">Reason</label>
                   <textarea
                     className="textarea"
-                    placeholder="Reason and task coverage"
+                    placeholder="Coverage details or context"
                     value={applyReason}
                     onChange={(e) => setApplyReason(e.target.value)}
                     required
@@ -871,7 +866,7 @@ export const LeaveView: React.FC = () => {
                   Half day
                 </label>
                 <div className="field-group">
-                  <label className="field-label">Employee reason</label>
+                  <label className="field-label">Reason</label>
                   <textarea
                     className="textarea"
                     value={editReason}
@@ -883,7 +878,7 @@ export const LeaveView: React.FC = () => {
                   <input
                     className="input"
                     type="text"
-                    placeholder="Optional note for the employee"
+                    placeholder="Optional note"
                     value={editNote}
                     onChange={(e) => setEditNote(e.target.value)}
                   />
@@ -978,7 +973,7 @@ export const LeaveView: React.FC = () => {
       <ConfirmModal
         open={Boolean(cancelTarget)}
         title={isAdmin ? 'Delete leave request' : 'Withdraw leave request'}
-        description={`Remove leave request ${cancelTarget?.id} (${cancelTarget?.type}) from the schedule.`}
+        description={`Remove leave request ${cancelTarget?.id} (${cancelTarget?.type}).`}
         confirmLabel={isAdmin ? 'Delete request' : 'Withdraw request'}
         danger={true}
         onConfirm={() => {

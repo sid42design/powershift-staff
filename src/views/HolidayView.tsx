@@ -92,9 +92,9 @@ export const HolidayView: React.FC = () => {
     <>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Company holidays</h1>
+          <h1 className="page-title">Holidays</h1>
           <p className="page-subtitle">
-            Company holidays mark attendance automatically and skip leave deductions
+            Auto-marked in attendance and excluded from leave counts
           </p>
         </div>
         {isAdmin && (
@@ -107,37 +107,33 @@ export const HolidayView: React.FC = () => {
         )}
       </div>
 
-      {/* Distinct Summary Band */}
+      {/* Summary Band */}
       <section className="section-band" aria-label="Holiday summary">
         <div className="metric-strip">
           <div className="metric-cell">
-            <div className="metric-label">Total holidays</div>
+            <div className="metric-label">Total</div>
             <div className="metric-value tabular-nums">{counts.total}</div>
-            <div className="metric-sub">Scheduled dates</div>
           </div>
           <div className="metric-cell">
             <div className="metric-label">National</div>
             <div className="metric-value tabular-nums">{counts.national}</div>
-            <div className="metric-sub">All offices</div>
           </div>
           <div className="metric-cell">
             <div className="metric-label">Regional</div>
             <div className="metric-value tabular-nums">{counts.regional}</div>
-            <div className="metric-sub">State / city specific</div>
           </div>
           <div className="metric-cell">
             <div className="metric-label">Company</div>
             <div className="metric-value tabular-nums">{counts.company}</div>
-            <div className="metric-sub">Powershift calendar</div>
           </div>
         </div>
       </section>
 
       <section className="section-block" style={{ gap: 16 }}>
         <div className="section-head">
-          <h2 className="section-title">Holiday schedule</h2>
+          <h2 className="section-title">Schedule</h2>
           <span className="tabular-nums" style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
-            {filtered.length} holiday{filtered.length === 1 ? '' : 's'}
+            {filtered.length}
           </span>
         </div>
 
@@ -157,7 +153,7 @@ export const HolidayView: React.FC = () => {
             />
             <input
               className="input"
-              placeholder="Search holidays"
+              placeholder="Search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               style={{ paddingLeft: 36 }}
@@ -329,7 +325,7 @@ export const HolidayView: React.FC = () => {
           <div className="modal-card">
             <div className="modal-header">
               <h3 className="modal-title">
-                {editingHoliday ? 'Edit company holiday' : 'Add company holiday'}
+                {editingHoliday ? 'Edit holiday' : 'Add holiday'}
               </h3>
               <button
                 className="btn-icon"
@@ -366,7 +362,7 @@ export const HolidayView: React.FC = () => {
                     />
                   </div>
                   <div className="field-group">
-                    <label className="field-label">Holiday type</label>
+                    <label className="field-label">Type</label>
                     <select
                       className="select"
                       value={formType}
@@ -379,7 +375,7 @@ export const HolidayView: React.FC = () => {
                   </div>
                 </div>
                 <div className="field-group">
-                  <label className="field-label">Holiday name</label>
+                  <label className="field-label">Name</label>
                   <input
                     className="input"
                     type="text"
@@ -403,7 +399,7 @@ export const HolidayView: React.FC = () => {
                   <label className="field-label">Notes (optional)</label>
                   <textarea
                     className="textarea"
-                    placeholder="Short note visible to the team"
+                    placeholder="Short note"
                     value={formDesc}
                     onChange={(e) => setFormDesc(e.target.value)}
                   />
@@ -428,8 +424,8 @@ export const HolidayView: React.FC = () => {
 
       <ConfirmModal
         open={Boolean(deleteTarget)}
-        title="Delete company holiday"
-        description={`Remove "${deleteTarget?.name}" (${deleteTarget ? formatDate(deleteTarget.date) : ''}). Auto-generated holiday entries for this date will be cleared.`}
+        title="Delete holiday"
+        description={`Remove "${deleteTarget?.name}" (${deleteTarget ? formatDate(deleteTarget.date) : ''}) and clear synced attendance marks.`}
         confirmLabel="Delete holiday"
         danger={true}
         onConfirm={() => {
