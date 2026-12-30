@@ -37,6 +37,7 @@ const STANDARD_DAY_MINUTES = 480; // 8h workday target
 export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
   const {
     currentUser,
+    isAdminView,
     staff,
     attendance,
     leaveRequests,
@@ -68,7 +69,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
 
   if (!currentUser) return null;
 
-  const isAdmin = currentUser.role === 'admin';
+  const isAdmin = isAdminView;
   const myTodayRecord = attendance.find(
     (a) => a.staffId === currentUser.id && a.date === todayISO
   );

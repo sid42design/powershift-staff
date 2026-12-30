@@ -7,8 +7,8 @@ import type { Holiday, HolidayType } from '../types';
 import { formatDate } from '../utils/format';
 
 export const HolidayView: React.FC = () => {
-  const { currentUser, holidays, saveHoliday, deleteHoliday } = useApp();
-  const isAdmin = currentUser?.role === 'admin';
+  const { isAdminView, holidays, saveHoliday, deleteHoliday } = useApp();
+  const isAdmin = isAdminView;
 
   const [typeFilter, setTypeFilter] = useState<'ALL' | HolidayType>('ALL');
   const [search, setSearch] = useState('');

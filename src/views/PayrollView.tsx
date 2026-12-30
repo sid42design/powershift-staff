@@ -30,6 +30,7 @@ interface PayrollViewProps {
 export const PayrollView: React.FC<PayrollViewProps> = ({ navContext }) => {
   const {
     currentUser,
+    isAdminView,
     staff,
     payroll,
     syncPayrollMonth,
@@ -37,7 +38,7 @@ export const PayrollView: React.FC<PayrollViewProps> = ({ navContext }) => {
     markMonthPaid,
   } = useApp();
 
-  const isAdmin = currentUser?.role === 'admin';
+  const isAdmin = isAdminView;
   const [selectedMonth, setSelectedMonth] = useState(
     navContext?.payrollMonth ?? '2026-12'
   );

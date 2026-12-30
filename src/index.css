@@ -843,6 +843,65 @@ button.metric-cell,
   gap: 16px;
 }
 
+.role-view-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background-color: var(--ps-bg-surface);
+  border: 1px solid var(--ps-border);
+  flex-shrink: 0;
+}
+
+.role-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--ps-text-muted);
+  font-family: var(--ps-font-accent);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms var(--ps-ease), color 140ms var(--ps-ease);
+  white-space: nowrap;
+}
+
+.role-switch-btn:hover {
+  color: var(--ps-text-strong);
+}
+
+.role-switch-btn.active {
+  background-color: var(--ps-bg-elevated);
+  color: var(--ps-text-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.role-switch-btn.active.admin-mode {
+  background-color: var(--ps-accent);
+  color: var(--ps-accent-text);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.role-switch-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.role-switch-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--ps-amber);
+  flex-shrink: 0;
+}
+
 .app-body {
   flex: 1;
   display: flex;
@@ -1645,10 +1704,23 @@ button.metric-cell,
 }
 
 @media (max-width: 640px) {
+  .top-header {
+    padding: 0 12px;
+    gap: 6px;
+  }
+  .header-brand-logo {
+    height: 22px !important;
+  }
   .header-user-meta,
   .header-signout-label,
-  .header-portal-role {
+  .header-portal-role,
+  .role-switch-icon {
     display: none;
+  }
+  .role-switch-btn {
+    height: 26px;
+    padding: 0 8px;
+    font-size: 11.5px;
   }
   .page-header {
     flex-direction: column;

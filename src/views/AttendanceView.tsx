@@ -63,6 +63,7 @@ interface AttendanceViewProps {
 export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) => {
   const {
     currentUser,
+    isAdminView,
     staff,
     attendance,
     holidays,
@@ -73,7 +74,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ navContext }) =>
     deleteAttendance,
   } = useApp();
 
-  const isAdmin = currentUser?.role === 'admin';
+  const isAdmin = isAdminView;
   const todayISO = getTodayISO();
 
   const [monthFilter, setMonthFilter] = useState(todayISO.slice(0, 7));

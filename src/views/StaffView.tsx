@@ -18,7 +18,7 @@ const emptySalary: SalaryStructure = {
 };
 
 export const StaffView: React.FC = () => {
-  const { currentUser, staff, saveStaffMember, deleteStaffMember } = useApp();
+  const { isAdminView, staff, saveStaffMember, deleteStaffMember } = useApp();
 
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('ALL');
@@ -67,7 +67,7 @@ export const StaffView: React.FC = () => {
     0
   );
 
-  if (currentUser?.role !== 'admin') {
+  if (!isAdminView) {
     return (
       <div style={{ padding: '40px 0', color: 'var(--ps-text-muted)' }}>
         Admin access required

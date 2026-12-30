@@ -90,7 +90,10 @@ interface AppContextValue {
   dismissToast: (id: string) => void;
   notify: (type: ToastMessage['type'], title: string, description?: string) => void;
 
-  // Auth
+  // Auth & Role View Mode
+  canAccessAdmin: boolean;
+  isAdminView: boolean;
+  setViewMode: (mode: Role) => void;
   login: (
     identifier: string,
     password: string,
@@ -205,6 +208,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return state.staff.find((s) => s.id === session.staffId) ?? null;
   }, [session, state.staff]);
 
+  const canAccessAdmin = currentUser?.role === 'admin';
+  const isAdminView = canAccessAdmin && (session?.viewMode ?? 'staff') === 'admin';
+
+  const setViewMode = (mode: Role) => {
+    if (!currentUser || currentUser.role !== 'admin') return;
+    if ((session?.viewMode ?? 'staff') === mode) return;
+    setSession((prev) => (prev ? { ...prev, viewMode: mode } : null));
+    notify(
+      'info',
+      mode === 'admin' ? 'Switched to Admin view' : 'Switched to Employee view'
+    );
+  };
+
   const login = (
     identifier: string,
     password: string,
@@ -236,27 +252,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         error: 'Account inactive. Ask an admin to reactivate your profile',
       };
     }
-    if (portalRole && found.role !== portalRole) {
+    if (portalRole === 'admin' && found.role !== 'admin') {
       return {
         ok: false,
         suggestedRole: found.role,
-        error:
-          portalRole === 'admin'
-            ? `${found.name} uses the Staff portal`
-            : `${found.name} uses the Admin portal`,
+        error: `${found.name} uses the Staff portal`,
       };
     }
 
     const nextSession: Session = {
       staffId: found.id,
       role: found.role,
+      viewMode: 'staff',
       loggedInAt: new Date().toISOString(),
     };
     setSession(nextSession);
     notify(
       'success',
       `Signed in as ${found.name}`,
-      `${found.role === 'admin' ? 'Admin' : 'Staff'} portal`
+      found.role === 'admin'
+        ? 'Employee view · Switch to Admin anytime'
+        : 'Staff portal'
     );
     return { ok: true };
   };
@@ -939,6 +955,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       value={{
         session,
         currentUser,
+        canAccessAdmin,
+        isAdminView,
+        setViewMode,
         staff: state.staff,
         attendance: state.attendance,
         leaveRequests: state.leaveRequests,

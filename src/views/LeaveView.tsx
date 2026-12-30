@@ -21,6 +21,7 @@ interface LeaveViewProps {
 export const LeaveView: React.FC<LeaveViewProps> = ({ navContext }) => {
   const {
     currentUser,
+    isAdminView,
     staff,
     leaveRequests,
     holidays,
@@ -31,7 +32,7 @@ export const LeaveView: React.FC<LeaveViewProps> = ({ navContext }) => {
     updateStaffLeaveBalances,
   } = useApp();
 
-  const isAdmin = currentUser?.role === 'admin';
+  const isAdmin = isAdminView;
   const [activeSubTab, setActiveSubTab] = useState<'requests' | 'balances'>(
     navContext?.leaveTab ?? 'requests'
   );

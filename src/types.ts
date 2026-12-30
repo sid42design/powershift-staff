@@ -121,5 +121,6 @@ export interface PayrollEntry {
 export interface Session {
   staffId: string;
   role: Role;
+  viewMode?: Role;
   loggedInAt: string;
 }

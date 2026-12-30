@@ -26,47 +26,41 @@ const AuthenticatedShell: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
   const [navContext, setNavContext] = useState<NavContext | null>(null);
 
+  const safeTab: NavTab = !isAdmin && activeTab === 'staff' ? 'overview' : activeTab;
+  const viewKey = `${isAdmin ? 'admin' : 'staff'}-${navContext?.nonce ?? 'default'}`;
+
   const handleNavigate = (tab: NavTab, options?: NavOptions) => {
     setActiveTab(tab);
     setNavContext(options ? { ...options, nonce: Date.now() } : null);
   };
 
   return (
-    <Layout activeTab={activeTab} onTabChange={(tab) => handleNavigate(tab)}>
-      {activeTab === 'overview' && <OverviewView onNavigate={handleNavigate} />}
-      {activeTab === 'attendance' && (
-        <AttendanceView key={navContext?.nonce ?? 'default'} navContext={navContext} />
+    <Layout activeTab={safeTab} onTabChange={(tab) => handleNavigate(tab)}>
+      {safeTab === 'overview' && <OverviewView onNavigate={handleNavigate} />}
+      {safeTab === 'attendance' && (
+        <AttendanceView key={viewKey} navContext={navContext} />
       )}
-      {activeTab === 'leave' && (
-        <LeaveView key={navContext?.nonce ?? 'default'} navContext={navContext} />
-      )}
-      {activeTab === 'holidays' && <HolidayView />}
-      {activeTab === 'staff' &&
+      {safeTab === 'leave' && <LeaveView key={viewKey} navContext={navContext} />}
+      {safeTab === 'holidays' && <HolidayView />}
+      {safeTab === 'staff' &&
         (isAdmin ? (
           <StaffView />
         ) : (
           <OverviewView onNavigate={handleNavigate} />
         ))}
-      {activeTab === 'payroll' && (
-        <PayrollView key={navContext?.nonce ?? 'default'} navContext={navContext} />
-      )}
+      {safeTab === 'payroll' && <PayrollView key={viewKey} navContext={navContext} />}
     </Layout>
   );
 };
 
 const AppShell: React.FC = () => {
-  const { currentUser } = useApp();
+  const { currentUser, isAdminView } = useApp();
 
   if (!currentUser) {
     return <LoginView />;
   }
 
-  return (
-    <AuthenticatedShell
-      key={`${currentUser.id}-${currentUser.role}`}
-      isAdmin={currentUser.role === 'admin'}
-    />
-  );
+  return <AuthenticatedShell key={currentUser.id} isAdmin={isAdminView} />;
 };
 
 export function App() {

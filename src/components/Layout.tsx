@@ -7,11 +7,14 @@ import {
   LogOut,
   Menu,
   RotateCcw,
+  ShieldCheck,
+  User,
   Users,
   Wallet,
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import type { Role } from '../types';
 import { getInitials } from '../utils/format';
 import { ConfirmModal } from './ConfirmModal';
 import { PowershiftLogo } from './PowershiftLogo';
@@ -35,14 +38,29 @@ export const Layout: React.FC<LayoutProps> = ({
   onTabChange,
   children,
 }) => {
-  const { currentUser, logout, leaveRequests, resetDemoData } = useApp();
+  const {
+    currentUser,
+    canAccessAdmin,
+    isAdminView,
+    setViewMode,
+    logout,
+    leaveRequests,
+    resetDemoData,
+  } = useApp();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
 
   if (!currentUser) return null;
 
-  const isAdmin = currentUser.role === 'admin';
+  const isAdmin = isAdminView;
   const pendingLeavesCount = leaveRequests.filter((r) => r.status === 'Pending').length;
+
+  const handleModeSwitch = (mode: Role) => {
+    setViewMode(mode);
+    if (mode === 'staff' && activeTab === 'staff') {
+      onTabChange('overview');
+    }
+  };
 
   const navItems: Array<{
     id: NavTab;
@@ -102,7 +120,7 @@ export const Layout: React.FC<LayoutProps> = ({
   return (
     <div className="app-shell">
       <header className="top-header no-print">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
           <button
             className="btn-icon mobile-menu-btn"
             onClick={() => setSidebarOpen((v) => !v)}
@@ -122,20 +140,61 @@ export const Layout: React.FC<LayoutProps> = ({
             }}
             style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}
           >
-            <PowershiftLogo height={28} variant="dark-ui" />
-            <span
-              className="header-portal-role"
-              style={{
-                color: 'var(--ps-text-muted)',
-                fontSize: 12,
-                fontWeight: 500,
-                paddingLeft: 12,
-                borderLeft: '1px solid var(--ps-hairline)',
-              }}
-            >
-              {isAdmin ? 'Admin' : 'Staff'}
-            </span>
+            <PowershiftLogo height={28} variant="dark-ui" className="header-brand-logo" />
+            {!canAccessAdmin && (
+              <span
+                className="header-portal-role"
+                style={{
+                  color: 'var(--ps-text-muted)',
+                  fontSize: 12,
+                  fontWeight: 500,
+                  paddingLeft: 12,
+                  borderLeft: '1px solid var(--ps-hairline)',
+                }}
+              >
+                Staff
+              </span>
+            )}
           </a>
+
+          {canAccessAdmin && (
+            <div
+              className="role-view-switch"
+              role="group"
+              aria-label="Switch workspace view"
+              style={{ marginLeft: 4 }}
+            >
+              <button
+                type="button"
+                className={`role-switch-btn ${!isAdmin ? 'active' : ''}`}
+                onClick={() => handleModeSwitch('staff')}
+                aria-pressed={!isAdmin}
+              >
+                <span className="role-switch-icon" aria-hidden="true">
+                  <User size={13} strokeWidth={1.5} />
+                </span>
+                <span>Employee</span>
+              </button>
+              <button
+                type="button"
+                className={`role-switch-btn ${isAdmin ? 'active admin-mode' : ''}`}
+                onClick={() => handleModeSwitch('admin')}
+                aria-pressed={isAdmin}
+              >
+                <span className="role-switch-icon" aria-hidden="true">
+                  <ShieldCheck size={13} strokeWidth={1.5} />
+                </span>
+                <span>Admin</span>
+                {!isAdmin && pendingLeavesCount > 0 && (
+                  <span
+                    className="role-switch-dot"
+                    title={`${pendingLeavesCount} pending leave`}
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            </div>
+          )}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
