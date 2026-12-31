@@ -1,5 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { Edit2, Plus, Search, Trash2, X } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  Edit2,
+  Eye,
+  EyeOff,
+  Plus,
+  Search,
+  ShieldCheck,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { StatusBadge } from '../components/StatusBadge';
 import { useApp } from '../context/AppContext';
@@ -18,7 +28,14 @@ const emptySalary: SalaryStructure = {
 };
 
 export const StaffView: React.FC = () => {
-  const { isAdminView, staff, saveStaffMember, deleteStaffMember } = useApp();
+  const {
+    currentUser,
+    isAdminView,
+    staff,
+    saveStaffMember,
+    deleteStaffMember,
+    transferAdminRole,
+  } = useApp();
 
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('ALL');
@@ -30,7 +47,9 @@ export const StaffView: React.FC = () => {
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('password123');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [mustChangePw, setMustChangePw] = useState(true);
   const [role, setRole] = useState<Role>('staff');
   const [department, setDepartment] = useState('Design & Merch');
   const [designation, setDesignation] = useState('');
@@ -43,6 +62,12 @@ export const StaffView: React.FC = () => {
   const [uan, setUan] = useState('');
   const [salary, setSalary] = useState<SalaryStructure>(emptySalary);
   const [formError, setFormError] = useState('');
+
+  // Transfer admin state
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [transferTargetId, setTransferTargetId] = useState('');
+  const [stepDownAfterTransfer, setStepDownAfterTransfer] = useState(true);
+  const [transferError, setTransferError] = useState('');
 
   const departments = useMemo(
     () => Array.from(new Set(staff.map((s) => s.department))).sort(),
@@ -62,6 +87,10 @@ export const StaffView: React.FC = () => {
   }, [staff, deptFilter, statusFilter, search]);
 
   const activeMembers = staff.filter((s) => s.status === 'Active');
+  const activeAdmins = activeMembers.filter((s) => s.role === 'admin');
+  const transferCandidates = activeMembers.filter(
+    (s) => s.id !== currentUser?.id && s.role !== 'admin'
+  );
   const totalMonthlyCTC = activeMembers.reduce(
     (sum, s) => sum + s.salary.baseSalary + s.salary.hra + s.salary.allowances,
     0
@@ -79,15 +108,17 @@ export const StaffView: React.FC = () => {
     setEditing(null);
     setName('');
     setEmail('');
-    setPassword('password123');
+    setPassword('');
+    setShowPassword(false);
+    setMustChangePw(true);
     setRole('staff');
-    setDepartment('Design & Merch');
+    setDepartment('Creative & Design');
     setDesignation('');
     setLocation('Bengaluru HQ');
-    setPhone('+91 98');
+    setPhone('+91 ');
     setJoinDate(getTodayISO());
     setStatus('Active');
-    setBankAccount('HDFC •••• 1001');
+    setBankAccount('');
     setPan('');
     setUan('');
     setSalary({ ...emptySalary });
@@ -100,6 +131,8 @@ export const StaffView: React.FC = () => {
     setName(m.name);
     setEmail(m.email);
     setPassword(m.password);
+    setShowPassword(false);
+    setMustChangePw(Boolean(m.mustChangePassword));
     setRole(m.role);
     setDepartment(m.department);
     setDesignation(m.designation);
@@ -115,10 +148,21 @@ export const StaffView: React.FC = () => {
     setModalOpen(true);
   };
 
+  const openTransferModal = () => {
+    setTransferTargetId(transferCandidates[0]?.id ?? '');
+    setStepDownAfterTransfer(true);
+    setTransferError('');
+    setTransferOpen(true);
+  };
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !designation.trim()) {
       setFormError('Enter full name, work email, and designation');
+      return;
+    }
+    if (!password.trim() || password.trim().length < 6) {
+      setFormError('Enter an account password of at least 6 characters');
       return;
     }
     const duplicateEmail = staff.find(
@@ -130,11 +174,12 @@ export const StaffView: React.FC = () => {
       return;
     }
 
-    saveStaffMember({
+    const res = saveStaffMember({
       id: editing?.id,
       name: name.trim(),
       email: email.trim(),
-      password: password.trim() || 'password123',
+      password: password.trim(),
+      mustChangePassword: editing ? mustChangePw : true,
       role,
       department: department.trim() || 'Operations',
       designation: designation.trim(),
@@ -148,7 +193,22 @@ export const StaffView: React.FC = () => {
       leaveBalances: editing?.leaveBalances ?? { casual: 8, sick: 6, earned: 10 },
       salary,
     });
+    if (!res.ok) {
+      setFormError(res.error ?? 'Unable to save profile');
+      return;
+    }
     setModalOpen(false);
+  };
+
+  const handleTransferSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setTransferError('');
+    const res = transferAdminRole(transferTargetId, stepDownAfterTransfer);
+    if (!res.ok) {
+      setTransferError(res.error ?? 'Unable to transfer admin role');
+      return;
+    }
+    setTransferOpen(false);
   };
 
   const grossPreview = salary.baseSalary + salary.hra + salary.allowances;
@@ -167,6 +227,14 @@ export const StaffView: React.FC = () => {
           <p className="page-subtitle">Profiles, portal access, and salary structures</p>
         </div>
         <div className="page-actions">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={openTransferModal}
+          >
+            <ArrowLeftRight size={16} strokeWidth={1.5} />
+            Transfer admin
+          </button>
           <button className="btn btn-primary" onClick={openAdd}>
             <Plus size={16} strokeWidth={1.5} />
             Add member
@@ -517,14 +585,71 @@ export const StaffView: React.FC = () => {
                       />
                     </div>
                     <div className="field-group">
-                      <label className="field-label">Password</label>
-                      <input
-                        className="input"
-                        type="text"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                      />
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                        }}
+                      >
+                        <label className="field-label" style={{ marginBottom: 0 }}>
+                          Password
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPassword('Powershift@2026');
+                            setMustChangePw(true);
+                            setShowPassword(true);
+                          }}
+                          style={{
+                            background: 'transparent',
+                            border: 'none',
+                            padding: 0,
+                            fontSize: 11.5,
+                            color: 'var(--ps-text-muted)',
+                            cursor: 'pointer',
+                            textDecoration: 'underline',
+                          }}
+                        >
+                          Set temp
+                        </button>
+                      </div>
+                      <div style={{ position: 'relative' }}>
+                        <input
+                          className="input"
+                          type={showPassword ? 'text' : 'password'}
+                          placeholder="Min 6 characters"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          style={{ paddingRight: 36 }}
+                          required
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((v) => !v)}
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          style={{
+                            position: 'absolute',
+                            right: 8,
+                            top: '50%',
+                            transform: 'translateY(-50%)',
+                            background: 'transparent',
+                            border: 'none',
+                            color: 'var(--ps-text-muted)',
+                            cursor: 'pointer',
+                            padding: 4,
+                            display: 'flex',
+                          }}
+                        >
+                          {showPassword ? (
+                            <EyeOff size={14} strokeWidth={1.5} />
+                          ) : (
+                            <Eye size={14} strokeWidth={1.5} />
+                          )}
+                        </button>
+                      </div>
                     </div>
                     <div className="field-group">
                       <label className="field-label">Role</label>
@@ -815,6 +940,204 @@ export const StaffView: React.FC = () => {
         }}
         onCancel={() => setDeleteTarget(null)}
       />
+
+      {transferOpen && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <div className="modal-card">
+            <div className="modal-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <ShieldCheck size={18} strokeWidth={1.5} style={{ color: 'var(--ps-accent)' }} />
+                <h3 className="modal-title">Transfer admin position</h3>
+              </div>
+              <button
+                type="button"
+                className="btn-icon"
+                onClick={() => setTransferOpen(false)}
+                aria-label="Close"
+              >
+                <X size={16} strokeWidth={1.5} />
+              </button>
+            </div>
+
+            <form onSubmit={handleTransferSubmit}>
+              <div className="modal-body" style={{ gap: 16 }}>
+                <div
+                  style={{
+                    padding: '10px 12px',
+                    borderRadius: 8,
+                    backgroundColor: 'var(--ps-bg-surface)',
+                    border: '1px solid var(--ps-hairline)',
+                    fontSize: 12.5,
+                    color: 'var(--ps-text-muted)',
+                  }}
+                >
+                  <div style={{ color: '#ffffff', fontWeight: 500, marginBottom: 4 }}>
+                    Current active admin{activeAdmins.length === 1 ? '' : 's'}
+                  </div>
+                  {activeAdmins.map((a) => (
+                    <div key={a.id}>
+                      {a.name} ({a.id}) · {a.designation}
+                    </div>
+                  ))}
+                </div>
+
+                {transferError && (
+                  <div
+                    role="alert"
+                    style={{
+                      padding: '8px 12px',
+                      borderRadius: 8,
+                      backgroundColor: 'var(--ps-red-tint)',
+                      color: '#ffd0d0',
+                      fontSize: 13,
+                    }}
+                  >
+                    {transferError}
+                  </div>
+                )}
+
+                {transferCandidates.length === 0 ? (
+                  <div
+                    style={{
+                      padding: '16px 12px',
+                      borderRadius: 8,
+                      border: '1px dashed var(--ps-border)',
+                      color: 'var(--ps-text-muted)',
+                      fontSize: 13,
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    Add at least one active team member first before transferring Admin privileges.
+                  </div>
+                ) : (
+                  <>
+                    <div className="field-group">
+                      <label className="field-label" htmlFor="transfer-target-select">
+                        Select successor / recipient
+                      </label>
+                      <select
+                        id="transfer-target-select"
+                        className="select"
+                        value={transferTargetId}
+                        onChange={(e) => setTransferTargetId(e.target.value)}
+                        required
+                      >
+                        {transferCandidates.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name} ({c.id}) · {c.designation}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="field-group">
+                      <label className="field-label">Handoff option</label>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        <label
+                          style={{
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            gap: 10,
+                            padding: '10px 12px',
+                            borderRadius: 8,
+                            border: `1px solid ${
+                              stepDownAfterTransfer
+                                ? 'var(--ps-accent)'
+                                : 'var(--ps-hairline)'
+                            }`,
+                            backgroundColor: stepDownAfterTransfer
+                              ? 'rgba(188, 225, 58, 0.06)'
+                              : 'transparent',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <input
+                            type="radio"
+                            name="transferMode"
+                            checked={stepDownAfterTransfer}
+                            onChange={() => setStepDownAfterTransfer(true)}
+                            style={{ marginTop: 3 }}
+                          />
+                          <div>
+                            <div style={{ fontSize: 13, fontWeight: 500, color: '#ffffff' }}>
+                              Transfer &amp; step down to Staff
+                            </div>
+                            <div style={{ fontSize: 12, color: 'var(--ps-text-muted)', marginTop: 2 }}>
+                              Makes the selected member Admin and switches your account to regular Staff access.
+                            </div>
+                          </div>
+                        </label>
+
+                        <label
+                          style={{
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            gap: 10,
+                            padding: '10px 12px',
+                            borderRadius: 8,
+                            border: `1px solid ${
+                              !stepDownAfterTransfer
+                                ? 'var(--ps-accent)'
+                                : 'var(--ps-hairline)'
+                            }`,
+                            backgroundColor: !stepDownAfterTransfer
+                              ? 'rgba(188, 225, 58, 0.06)'
+                              : 'transparent',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <input
+                            type="radio"
+                            name="transferMode"
+                            checked={!stepDownAfterTransfer}
+                            onChange={() => setStepDownAfterTransfer(false)}
+                            style={{ marginTop: 3 }}
+                          />
+                          <div>
+                            <div style={{ fontSize: 13, fontWeight: 500, color: '#ffffff' }}>
+                              Grant co-admin access
+                            </div>
+                            <div style={{ fontSize: 12, color: 'var(--ps-text-muted)', marginTop: 2 }}>
+                              Promotes the selected member to Admin while keeping your Admin access active.
+                            </div>
+                          </div>
+                        </label>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setTransferOpen(false)}
+                >
+                  Cancel
+                </button>
+                {transferCandidates.length === 0 ? (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => {
+                      setTransferOpen(false);
+                      openAdd();
+                    }}
+                  >
+                    <Plus size={14} strokeWidth={1.5} />
+                    Add team member
+                  </button>
+                ) : (
+                  <button type="submit" className="btn btn-primary btn-sm">
+                    {stepDownAfterTransfer ? 'Transfer Admin role' : 'Grant Admin access'}
+                  </button>
+                )}
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
 };

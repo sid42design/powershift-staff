@@ -3,10 +3,12 @@ import {
   CalendarCheck2,
   CalendarDays,
   CalendarOff,
+  Eye,
+  EyeOff,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Menu,
-  RotateCcw,
   ShieldCheck,
   User,
   Users,
@@ -16,7 +18,6 @@ import {
 import { useApp } from '../context/AppContext';
 import type { Role } from '../types';
 import { getInitials } from '../utils/format';
-import { ConfirmModal } from './ConfirmModal';
 import { PowershiftLogo } from './PowershiftLogo';
 
 export type NavTab =
@@ -44,14 +45,44 @@ export const Layout: React.FC<LayoutProps> = ({
     isAdminView,
     setViewMode,
     logout,
+    changeOwnPassword,
     leaveRequests,
     attendanceCorrections,
-    resetDemoData,
   } = useApp();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
+  const [pwModalOpen, setPwModalOpen] = useState(false);
+  const [currentPw, setCurrentPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [confirmPw, setConfirmPw] = useState('');
+  const [showNewPw, setShowNewPw] = useState(false);
+  const [pwError, setPwError] = useState('');
 
   if (!currentUser) return null;
+
+  const openPasswordModal = () => {
+    setCurrentPw('');
+    setNewPw('');
+    setConfirmPw('');
+    setShowNewPw(false);
+    setPwError('');
+    setPwModalOpen(true);
+    setSidebarOpen(false);
+  };
+
+  const handlePasswordSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwError('');
+    if (newPw !== confirmPw) {
+      setPwError('New passwords do not match');
+      return;
+    }
+    const res = changeOwnPassword(currentPw, newPw);
+    if (!res.ok) {
+      setPwError(res.error ?? 'Unable to update password');
+      return;
+    }
+    setPwModalOpen(false);
+  };
 
   const isAdmin = isAdminView;
   const pendingLeavesCount = leaveRequests.filter((r) => r.status === 'Pending').length;
@@ -308,15 +339,51 @@ export const Layout: React.FC<LayoutProps> = ({
             <button
               className="btn btn-ghost btn-sm"
               style={{ width: '100%', justifyContent: 'flex-start', paddingLeft: 8 }}
-              onClick={() => setConfirmReset(true)}
+              onClick={openPasswordModal}
             >
-              <RotateCcw size={16} strokeWidth={1.5} />
-              Restore sample data
+              <KeyRound size={16} strokeWidth={1.5} />
+              Change password
             </button>
           </div>
         </aside>
 
-        <main className="main-content">{children}</main>
+        <main className="main-content">
+          {currentUser.mustChangePassword && (
+            <div
+              role="status"
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+                padding: '12px 16px',
+                borderRadius: 10,
+                backgroundColor: 'var(--ps-bg-surface)',
+                border: '1px solid rgba(188, 225, 58, 0.35)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                <KeyRound
+                  size={16}
+                  strokeWidth={1.5}
+                  style={{ color: 'var(--ps-accent)', flexShrink: 0 }}
+                />
+                <span style={{ fontSize: 13, color: '#ffffff' }}>
+                  You are signed in with a temporary password. Update it to secure your account.
+                </span>
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={openPasswordModal}
+              >
+                Set new password
+              </button>
+            </div>
+          )}
+          {children}
+        </main>
       </div>
 
       {/* Fixed Mobile Bottom Navigation Bar */}
@@ -340,18 +407,130 @@ export const Layout: React.FC<LayoutProps> = ({
         })}
       </nav>
 
-      <ConfirmModal
-        open={confirmReset}
-        title="Restore sample data"
-        description="Reset profiles, attendance logs, leave requests, holidays, and payroll back to the initial dataset."
-        confirmLabel="Restore sample data"
-        danger={true}
-        onConfirm={() => {
-          resetDemoData();
-          setConfirmReset(false);
-        }}
-        onCancel={() => setConfirmReset(false)}
-      />
+      {pwModalOpen && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <div className="modal-card">
+            <div className="modal-header">
+              <h3 className="modal-title">Change password</h3>
+              <button
+                type="button"
+                className="btn-icon"
+                onClick={() => setPwModalOpen(false)}
+                aria-label="Close"
+              >
+                <X size={16} strokeWidth={1.5} />
+              </button>
+            </div>
+            <form onSubmit={handlePasswordSubmit}>
+              <div className="modal-body" style={{ gap: 16 }}>
+                <div style={{ fontSize: 13, color: 'var(--ps-text-muted)' }}>
+                  Signed in as <span style={{ color: '#ffffff', fontWeight: 500 }}>{currentUser.email}</span>
+                </div>
+
+                {pwError && (
+                  <div
+                    role="alert"
+                    style={{
+                      padding: '8px 12px',
+                      borderRadius: 8,
+                      backgroundColor: 'var(--ps-red-tint)',
+                      color: '#ffd0d0',
+                      fontSize: 13,
+                    }}
+                  >
+                    {pwError}
+                  </div>
+                )}
+
+                <div className="field-group">
+                  <label className="field-label" htmlFor="pw-current">
+                    Current password
+                  </label>
+                  <input
+                    id="pw-current"
+                    className="input"
+                    type="password"
+                    autoComplete="current-password"
+                    value={currentPw}
+                    onChange={(e) => setCurrentPw(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="field-group">
+                  <label className="field-label" htmlFor="pw-new">
+                    New password
+                  </label>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      id="pw-new"
+                      className="input"
+                      type={showNewPw ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      placeholder="Minimum 8 characters"
+                      value={newPw}
+                      onChange={(e) => setNewPw(e.target.value)}
+                      style={{ paddingRight: 40 }}
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPw((v) => !v)}
+                      aria-label={showNewPw ? 'Hide new password' : 'Show new password'}
+                      style={{
+                        position: 'absolute',
+                        right: 8,
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        background: 'transparent',
+                        border: 'none',
+                        color: 'var(--ps-text-muted)',
+                        cursor: 'pointer',
+                        padding: 4,
+                        display: 'flex',
+                      }}
+                    >
+                      {showNewPw ? (
+                        <EyeOff size={16} strokeWidth={1.5} />
+                      ) : (
+                        <Eye size={16} strokeWidth={1.5} />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="field-group">
+                  <label className="field-label" htmlFor="pw-confirm">
+                    Confirm new password
+                  </label>
+                  <input
+                    id="pw-confirm"
+                    className="input"
+                    type={showNewPw ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={confirmPw}
+                    onChange={(e) => setConfirmPw(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setPwModalOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary btn-sm">
+                  Update password
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

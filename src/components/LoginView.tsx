@@ -13,10 +13,10 @@ import type { Role } from '../types';
 import { PowershiftLogo } from './PowershiftLogo';
 
 export const LoginView: React.FC = () => {
-  const { login, staff } = useApp();
+  const { login } = useApp();
   const [portalRole, setPortalRole] = useState<Role>('staff');
-  const [identifier, setIdentifier] = useState('rohan@powershift.in');
-  const [password, setPassword] = useState('password123');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [suggestedRole, setSuggestedRole] = useState<Role | null>(null);
@@ -25,13 +25,6 @@ export const LoginView: React.FC = () => {
     setPortalRole(role);
     setError(null);
     setSuggestedRole(null);
-    if (role === 'admin') {
-      setIdentifier('admin@powershift.in');
-      setPassword('password123');
-    } else {
-      setIdentifier('rohan@powershift.in');
-      setPassword('password123');
-    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -58,11 +51,9 @@ export const LoginView: React.FC = () => {
     }
   };
 
-  const demoStaffList = staff.filter((s) => s.status === 'Active').slice(0, 4);
-
   return (
     <div className="login-shell">
-      {/* Left Brand & Demo Accounts Pane (sits below sign-in form on mobile) */}
+      {/* Left Brand & Workspace Pane */}
       <div className="login-brand-pane">
         <div>
           <div className="desktop-only-logo">
@@ -83,101 +74,48 @@ export const LoginView: React.FC = () => {
           </h1>
         </div>
 
-        {/* Hairline-divided demo accounts */}
-        <div style={{ maxWidth: 460 }}>
+        <div className="hairline-list" style={{ maxWidth: 440 }}>
           <div
-            style={{
-              fontSize: 12,
-              fontWeight: 500,
-              color: 'var(--ps-text-muted)',
-              paddingBottom: 8,
-              borderBottom: '1px solid var(--ps-hairline)',
-              display: 'flex',
-              justifyContent: 'space-between',
-              gap: 12,
-            }}
+            className="hairline-row"
+            style={{ display: 'flex', justifyContent: 'space-between', gap: 16 }}
           >
-            <span>Demo accounts</span>
-            <span style={{ color: 'var(--ps-text-dim)' }}>
-              Password: password123
+            <span style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
+              Organization
+            </span>
+            <span style={{ fontSize: 13, fontWeight: 500, color: '#ffffff' }}>
+              Powershift Private Limited
             </span>
           </div>
-
-          <div className="hairline-list">
-            {demoStaffList.map((member) => {
-              const isSelected =
-                identifier.toLowerCase() === member.email.toLowerCase();
-              return (
-                <button
-                  key={member.id}
-                  type="button"
-                  onClick={() => {
-                    setPortalRole(member.role);
-                    setIdentifier(member.email);
-                    setPassword(member.password);
-                    setError(null);
-                    setSuggestedRole(null);
-                  }}
-                  style={{
-                    width: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 12,
-                    padding: '12px',
-                    border: 'none',
-                    borderBottom: '1px solid var(--ps-hairline)',
-                    backgroundColor: isSelected
-                      ? 'var(--ps-bg-elevated)'
-                      : 'transparent',
-                    color: 'var(--ps-text)',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    transition: 'background-color 140ms var(--ps-ease)',
-                  }}
-                >
-                  <div style={{ minWidth: 0 }}>
-                    <div
-                      style={{
-                        fontSize: 13.5,
-                        fontWeight: 500,
-                        color: '#ffffff',
-                      }}
-                    >
-                      {member.name}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: 12,
-                        color: 'var(--ps-text-muted)',
-                        marginTop: 2,
-                      }}
-                    >
-                      {member.email} · {member.designation}
-                    </div>
-                  </div>
-                  <span
-                    style={{
-                      fontSize: 12,
-                      fontWeight: 500,
-                      color: isSelected ? '#ffffff' : 'var(--ps-text-muted)',
-                      flexShrink: 0,
-                    }}
-                  >
-                    {member.role === 'admin' ? 'Admin' : 'Staff'}
-                  </span>
-                </button>
-              );
-            })}
+          <div
+            className="hairline-row"
+            style={{ display: 'flex', justifyContent: 'space-between', gap: 16 }}
+          >
+            <span style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
+              Workspace
+            </span>
+            <span style={{ fontSize: 13, color: '#ffffff', textAlign: 'right' }}>
+              24h shifts · Leave · Holidays · Payroll
+            </span>
+          </div>
+          <div
+            className="hairline-row"
+            style={{ display: 'flex', justifyContent: 'space-between', gap: 16 }}
+          >
+            <span style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
+              Access
+            </span>
+            <span style={{ fontSize: 13, color: 'var(--ps-text-muted)' }}>
+              Managed by workspace admin
+            </span>
           </div>
         </div>
 
         <div style={{ fontSize: 12, color: 'var(--ps-text-dim)' }}>
-          Powershift Private Limited · Bengaluru
+          No 301, 3rd floor, Prestige Eva Mall · Brigade Road, Bengaluru
         </div>
       </div>
 
-      {/* Right Sign-In Pane (sits FIRST above the fold on mobile) */}
+      {/* Right Sign-In Pane */}
       <div className="login-form-pane">
         <div style={{ width: '100%', maxWidth: 380 }}>
           <div className="mobile-only-brand">
@@ -278,7 +216,7 @@ export const LoginView: React.FC = () => {
                 className="input"
                 type="text"
                 autoComplete="username"
-                placeholder="rohan@powershift.in or PS-002"
+                placeholder="name@powershift.in or PS-001"
                 value={identifier}
                 onChange={(e) => {
                   setIdentifier(e.target.value);

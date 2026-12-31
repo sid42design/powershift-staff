@@ -410,119 +410,140 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
                   </tr>
                 </thead>
                 <tbody>
-                  {myMonthAttendance
-                    .slice()
-                    .sort((a, b) => b.date.localeCompare(a.date))
-                    .slice(0, 6)
-                    .map((rec) => {
-                      const hasPendingEdit = myPendingCorrectionDates.has(rec.date);
-                      return (
-                        <tr key={rec.id}>
-                          <td
-                            className="tabular-nums"
-                            style={{ color: '#fff', fontWeight: 500, whiteSpace: 'nowrap' }}
-                          >
-                            {formatDate(rec.date)}
-                          </td>
-                          <td
-                            className="tabular-nums"
-                            style={{ color: '#fff', whiteSpace: 'nowrap' }}
-                          >
-                            {calcRecordDuration(rec)}
-                          </td>
-                          <td>
-                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                              <StatusBadge status={rec.status} />
-                              {hasPendingEdit && (
-                                <span
-                                  title="Time-edit request pending"
-                                  style={{
-                                    width: 6,
-                                    height: 6,
-                                    borderRadius: '50%',
-                                    backgroundColor: 'var(--ps-accent)',
-                                  }}
-                                />
-                              )}
-                            </div>
-                          </td>
-                          <td style={{ textAlign: 'right' }}>
-                            <button
-                              type="button"
-                              className="btn-icon"
-                              onClick={() =>
-                                setTimeEditTarget({ record: rec, date: rec.date })
-                              }
-                              title={
-                                hasPendingEdit
-                                  ? 'Pending edit — submit another time edit'
-                                  : 'Request login/logout time edit'
-                              }
-                              aria-label={`Request time edit for ${formatDate(rec.date)}`}
-                              style={hasPendingEdit ? { color: 'var(--ps-accent)' } : undefined}
+                  {myMonthAttendance.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={4}
+                        style={{
+                          textAlign: 'center',
+                          padding: 28,
+                          color: 'var(--ps-text-muted)',
+                        }}
+                      >
+                        No attendance logged this month
+                      </td>
+                    </tr>
+                  ) : (
+                    myMonthAttendance
+                      .slice()
+                      .sort((a, b) => b.date.localeCompare(a.date))
+                      .slice(0, 6)
+                      .map((rec) => {
+                        const hasPendingEdit = myPendingCorrectionDates.has(rec.date);
+                        return (
+                          <tr key={rec.id}>
+                            <td
+                              className="tabular-nums"
+                              style={{ color: '#fff', fontWeight: 500, whiteSpace: 'nowrap' }}
                             >
-                              <Edit2 size={14} strokeWidth={1.5} />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
+                              {formatDate(rec.date)}
+                            </td>
+                            <td
+                              className="tabular-nums"
+                              style={{ color: '#fff', whiteSpace: 'nowrap' }}
+                            >
+                              {calcRecordDuration(rec)}
+                            </td>
+                            <td>
+                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                                <StatusBadge status={rec.status} />
+                                {hasPendingEdit && (
+                                  <span
+                                    title="Time-edit request pending"
+                                    style={{
+                                      width: 6,
+                                      height: 6,
+                                      borderRadius: '50%',
+                                      backgroundColor: 'var(--ps-accent)',
+                                    }}
+                                  />
+                                )}
+                              </div>
+                            </td>
+                            <td style={{ textAlign: 'right' }}>
+                              <button
+                                type="button"
+                                className="btn-icon"
+                                onClick={() =>
+                                  setTimeEditTarget({ record: rec, date: rec.date })
+                                }
+                                title={
+                                  hasPendingEdit
+                                    ? 'Pending edit — submit another time edit'
+                                    : 'Request login/logout time edit'
+                                }
+                                aria-label={`Request time edit for ${formatDate(rec.date)}`}
+                                style={hasPendingEdit ? { color: 'var(--ps-accent)' } : undefined}
+                              >
+                                <Edit2 size={14} strokeWidth={1.5} />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                  )}
                 </tbody>
               </table>
             </div>
 
             {/* Mobile stacked rows */}
             <div className="mobile-row-list">
-              {myMonthAttendance
-                .slice()
-                .sort((a, b) => b.date.localeCompare(a.date))
-                .slice(0, 5)
-                .map((rec) => {
-                  const hasPendingEdit = myPendingCorrectionDates.has(rec.date);
-                  return (
-                    <div key={rec.id} className="mobile-row-item">
-                      <div className="mobile-row-top">
-                        <span className="tabular-nums" style={{ color: '#fff', fontWeight: 500 }}>
-                          {formatDate(rec.date)}
-                        </span>
-                        <StatusBadge status={rec.status} />
-                      </div>
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 8,
-                        }}
-                      >
-                        <div className="tabular-nums" style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
-                          Hours worked: <span style={{ color: '#fff' }}>{calcRecordDuration(rec)}</span>
-                          {hasPendingEdit && (
-                            <span style={{ color: 'var(--ps-accent)', marginLeft: 8 }}>
-                              · Pending edit
-                            </span>
-                          )}
+              {myMonthAttendance.length === 0 ? (
+                <div style={{ padding: '20px 0', fontSize: 13, color: 'var(--ps-text-muted)' }}>
+                  No attendance logged this month
+                </div>
+              ) : (
+                myMonthAttendance
+                  .slice()
+                  .sort((a, b) => b.date.localeCompare(a.date))
+                  .slice(0, 5)
+                  .map((rec) => {
+                    const hasPendingEdit = myPendingCorrectionDates.has(rec.date);
+                    return (
+                      <div key={rec.id} className="mobile-row-item">
+                        <div className="mobile-row-top">
+                          <span className="tabular-nums" style={{ color: '#fff', fontWeight: 500 }}>
+                            {formatDate(rec.date)}
+                          </span>
+                          <StatusBadge status={rec.status} />
                         </div>
-                        <button
-                          type="button"
-                          className="btn-icon"
-                          onClick={() =>
-                            setTimeEditTarget({ record: rec, date: rec.date })
-                          }
-                          title={
-                            hasPendingEdit
-                              ? 'Pending edit — submit another time edit'
-                              : 'Request login/logout time edit'
-                          }
-                          aria-label={`Request time edit for ${formatDate(rec.date)}`}
-                          style={hasPendingEdit ? { color: 'var(--ps-accent)' } : undefined}
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 8,
+                          }}
                         >
-                          <Edit2 size={14} strokeWidth={1.5} />
-                        </button>
+                          <div className="tabular-nums" style={{ fontSize: 12.5, color: 'var(--ps-text-muted)' }}>
+                            Hours worked: <span style={{ color: '#fff' }}>{calcRecordDuration(rec)}</span>
+                            {hasPendingEdit && (
+                              <span style={{ color: 'var(--ps-accent)', marginLeft: 8 }}>
+                                · Pending edit
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            className="btn-icon"
+                            onClick={() =>
+                              setTimeEditTarget({ record: rec, date: rec.date })
+                            }
+                            title={
+                              hasPendingEdit
+                                ? 'Pending edit — submit another time edit'
+                                : 'Request login/logout time edit'
+                            }
+                            aria-label={`Request time edit for ${formatDate(rec.date)}`}
+                            style={hasPendingEdit ? { color: 'var(--ps-accent)' } : undefined}
+                          >
+                            <Edit2 size={14} strokeWidth={1.5} />
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+              )}
             </div>
           </section>
 

@@ -49,8 +49,13 @@ interface PersistedState {
   payroll: PayrollEntry[];
 }
 
-const STORAGE_KEY = 'powershift_hr_state_v2';
-const SESSION_KEY = 'powershift_hr_session_v1';
+const STORAGE_KEY = 'powershift_hr_state_v3';
+const SESSION_KEY = 'powershift_hr_session_v2';
+const LEGACY_STORAGE_KEYS = [
+  'powershift_hr_state_v2',
+  'powershift_hr_state_v1',
+  'powershift_hr_session_v1',
+];
 
 function loadInitialState(): PersistedState {
   try {
@@ -69,8 +74,11 @@ function loadInitialState(): PersistedState {
         };
       }
     }
+    for (const legacyKey of LEGACY_STORAGE_KEYS) {
+      localStorage.removeItem(legacyKey);
+    }
   } catch {
-    // Fallback to seed data
+    // Fallback to clean initial state
   }
   return {
     staff: INITIAL_STAFF,
@@ -115,6 +123,14 @@ interface AppContextValue {
     portalRole?: Role
   ) => { ok: boolean; error?: string; suggestedRole?: Role };
   logout: () => void;
+  changeOwnPassword: (
+    currentPassword: string,
+    newPassword: string
+  ) => { ok: boolean; error?: string };
+  transferAdminRole: (
+    targetStaffId: string,
+    stepDownCurrentAdmin: boolean
+  ) => { ok: boolean; error?: string };
 
   // Attendance
   clockIn: (staffId: string) => void;
@@ -167,7 +183,9 @@ interface AppContextValue {
   deleteHoliday: (id: string) => void;
 
   // Staff
-  saveStaffMember: (member: Omit<StaffMember, 'id'> & { id?: string }) => void;
+  saveStaffMember: (
+    member: Omit<StaffMember, 'id'> & { id?: string }
+  ) => { ok: boolean; error?: string };
   deleteStaffMember: (id: string) => void;
 
   // Payroll
@@ -189,9 +207,6 @@ interface AppContextValue {
     >
   ) => void;
   markMonthPaid: (month: string) => void;
-
-  // Demo Reset
-  resetDemoData: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -311,6 +326,86 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const logout = () => {
     setSession(null);
     notify('info', 'Signed out');
+  };
+
+  const changeOwnPassword = (
+    currentPassword: string,
+    newPassword: string
+  ): { ok: boolean; error?: string } => {
+    if (!currentUser) {
+      return { ok: false, error: 'Sign in first' };
+    }
+    if (currentPassword !== currentUser.password) {
+      return { ok: false, error: 'Current password is incorrect' };
+    }
+    const trimmed = newPassword.trim();
+    if (trimmed.length < 8) {
+      return { ok: false, error: 'New password must be at least 8 characters' };
+    }
+    if (trimmed === currentPassword) {
+      return {
+        ok: false,
+        error: 'New password must differ from your current password',
+      };
+    }
+    setState((prev) => ({
+      ...prev,
+      staff: prev.staff.map((s) =>
+        s.id === currentUser.id
+          ? { ...s, password: trimmed, mustChangePassword: false }
+          : s
+      ),
+    }));
+    notify('success', 'Password updated');
+    return { ok: true };
+  };
+
+  const transferAdminRole = (
+    targetStaffId: string,
+    stepDownCurrentAdmin: boolean
+  ): { ok: boolean; error?: string } => {
+    if (!currentUser || currentUser.role !== 'admin') {
+      return { ok: false, error: 'Admin access required' };
+    }
+    const target = state.staff.find((s) => s.id === targetStaffId);
+    if (!target || target.status !== 'Active') {
+      return {
+        ok: false,
+        error: 'Select an active team member to receive Admin access',
+      };
+    }
+    if (target.id === currentUser.id) {
+      return { ok: false, error: 'Choose another active team member' };
+    }
+
+    setState((prev) => ({
+      ...prev,
+      staff: prev.staff.map((s) => {
+        if (s.id === target.id) return { ...s, role: 'admin' };
+        if (stepDownCurrentAdmin && s.id === currentUser.id) {
+          return { ...s, role: 'staff' };
+        }
+        return s;
+      }),
+    }));
+
+    if (stepDownCurrentAdmin) {
+      setSession((prev) =>
+        prev ? { ...prev, role: 'staff', viewMode: 'staff' } : null
+      );
+      notify(
+        'success',
+        'Admin role transferred',
+        `${target.name} is now Admin · Switched to Employee view`
+      );
+    } else {
+      notify(
+        'success',
+        'Admin access granted',
+        `${target.name} can now access Admin view`
+      );
+    }
+    return { ok: true };
   };
 
   const clockIn = (staffId: string) => {
@@ -996,9 +1091,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     notify('info', 'Holiday deleted');
   };
 
-  const saveStaffMember = (input: Omit<StaffMember, 'id'> & { id?: string }) => {
+  const saveStaffMember = (
+    input: Omit<StaffMember, 'id'> & { id?: string }
+  ): { ok: boolean; error?: string } => {
+    const existing = input.id
+      ? state.staff.find((s) => s.id === input.id)
+      : undefined;
+
+    if (
+      existing &&
+      existing.role === 'admin' &&
+      existing.status === 'Active' &&
+      (input.role !== 'admin' || input.status !== 'Active')
+    ) {
+      const hasOtherActiveAdmin = state.staff.some(
+        (s) => s.id !== existing.id && s.role === 'admin' && s.status === 'Active'
+      );
+      if (!hasOtherActiveAdmin) {
+        const msg =
+          'At least one active Admin is required. Transfer or grant Admin access to another member first.';
+        notify('error', 'Cannot remove last Admin', msg);
+        return { ok: false, error: msg };
+      }
+    }
+
     setState((prev) => {
-      const existing = input.id
+      const prevExisting = input.id
         ? prev.staff.find((s) => s.id === input.id)
         : undefined;
       let nextId = input.id;
@@ -1010,18 +1128,44 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         nextId = `PS-${String(maxNum + 1).padStart(3, '0')}`;
       }
       const member: StaffMember = { ...input, id: nextId };
-      const nextStaff = existing
+      const nextStaff = prevExisting
         ? prev.staff.map((s) => (s.id === member.id ? member : s))
         : [...prev.staff, member];
       return { ...prev, staff: nextStaff };
     });
+
+    if (session?.staffId === existing?.id && input.role !== 'admin') {
+      setSession((prev) =>
+        prev ? { ...prev, role: input.role, viewMode: 'staff' } : null
+      );
+    }
+
     notify('success', 'Profile saved', input.name);
+    return { ok: true };
   };
 
   const deleteStaffMember = (id: string) => {
     if (session?.staffId === id) {
-      notify('error', 'Cannot delete active session', 'You cannot remove your own active admin profile');
+      notify(
+        'error',
+        'Cannot delete active session',
+        'Transfer Admin access to another member before removing your profile'
+      );
       return;
+    }
+    const target = state.staff.find((s) => s.id === id);
+    if (target?.role === 'admin' && target.status === 'Active') {
+      const hasOtherActiveAdmin = state.staff.some(
+        (s) => s.id !== id && s.role === 'admin' && s.status === 'Active'
+      );
+      if (!hasOtherActiveAdmin) {
+        notify(
+          'error',
+          'Cannot remove last Admin',
+          'Assign another active Admin before deleting this profile'
+        );
+        return;
+      }
     }
     setState((prev) => ({
       ...prev,
@@ -1117,20 +1261,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     notify('success', 'Payroll marked Paid', `Finalized ${month} payslips`);
   };
 
-  const resetDemoData = () => {
-    localStorage.removeItem(STORAGE_KEY);
-    const fresh: PersistedState = {
-      staff: INITIAL_STAFF,
-      attendance: INITIAL_ATTENDANCE,
-      attendanceCorrections: INITIAL_ATTENDANCE_CORRECTIONS,
-      leaveRequests: INITIAL_LEAVE_REQUESTS,
-      holidays: INITIAL_HOLIDAYS,
-      payroll: buildSeedPayroll(),
-    };
-    setState(fresh);
-    notify('info', 'Sample data restored');
-  };
-
   return (
     <AppContext.Provider
       value={{
@@ -1150,6 +1280,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         notify,
         login,
         logout,
+        changeOwnPassword,
+        transferAdminRole,
         clockIn,
         clockOut,
         upsertAttendance,
@@ -1170,7 +1302,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         syncPayrollMonth,
         updatePayrollEntry,
         markMonthPaid,
-        resetDemoData,
       }}
     >
       {children}

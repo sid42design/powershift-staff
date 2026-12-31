@@ -35,7 +35,8 @@ export interface StaffMember {
   id: string;                // e.g., "PS-001"
   name: string;
   email: string;
-  password: string;          // Demo credential password
+  password: string;          // Account sign-in password
+  mustChangePassword?: boolean;
   role: Role;
   department: string;
   designation: string;
